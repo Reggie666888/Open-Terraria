@@ -739,6 +739,7 @@ export async function generateWorld(cfg: GenConfig, onProgress?: OnGenProgress):
     (world.chests as unknown[]).length = 0;
     for (const c of d as unknown[]) (world.chests as unknown[]).push(c);
   }
+  for (const chest of world.chests) chest.naturalSupply = true;
   ctx.prog?.finish();
   onProgress?.('完成', 1);
   return world;

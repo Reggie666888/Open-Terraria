@@ -7008,6 +7008,7 @@ export class Renderer {
     for (const rp of this.remotePlayers) {
       if (!(rp.sitting || rp.sleeping)) this.drawPotionOfReturnGates(rp, cam, viewW, viewH, z, 0.1);
     }
+    for(const body of this.companionBodies)this.drawPlayer(body,world,body.swingNet,flicker);
     if (!directorPlayerHidden()) this.drawPlayer(player, world, swing, flicker);   // ★导演模式:cutscene 可隐藏本体
     // ★第四批:mod 玩家外观自绘 overlay(drawPlayer 返回后;ModDrawCtx 受限算子面)
     runModPlayerPostDraw(player, this.buildModDrawCtx(player.cx, player.cy, cam));
@@ -7982,6 +7983,29 @@ export class Renderer {
     //  无光直绘。本位在 drawScreenFilterChain 之后 ≙ 原版 EndCapture 后接口段；
     //  BJ553 标记(6942 域)/7a-pre 标尺已在本位之前=表序同相。
     this.flushEntityHealthBars(hbPass, cam);
+    if(this.companionBodies.length>1){
+      ctx.save();
+      ctx.font=popupLabelFont(13);
+      ctx.textAlign='center';
+      ctx.strokeStyle='rgba(0,0,0,.85)';
+      ctx.lineWidth=3;
+      ctx.fillStyle='white';
+      const labels:{x:number;y:number;width:number}[]=[];
+      for(const body of this.companionBodies){
+        const [x,top]=cam.worldToScreen(body.cx,body.y-4);
+        let y=player.gravDir===-1?viewH-top:top;
+        if(x<0 || x>viewW || y<0 || y>viewH)continue;
+        const name=body.appearance?.name;
+        if(!name)continue;
+        const width=ctx.measureText(name).width;
+        while(labels.some(label=>Math.abs(x-label.x)<(width+label.width)/2 && Math.abs(y-label.y)<15))y-=15;
+        labels.push({x,y,width});
+        ctx.strokeText(name,x,y);
+        ctx.fillText(name,x,y);
+      }
+      ctx.restore();
+    }
+
 
     // 8. 飘字（受光照影响后画）。数字类 = 原版位图字体（Combat_Text/Combat_Crit
     //    xnb 提取,见 render/CombatTextFont）:5 层绘制（±targetScale 四向暗化影 +
@@ -10071,6 +10095,7 @@ export class Renderer {
   }
   /** 远端玩家（Game.render 每帧注入；单机空数组零开销） */
   remotePlayers: Player[] = [];
+  readonly companionBodies: Player[] = [];
   /** 本帧有浮漂弹在场的玩家集合（render 入口逐帧重建——ItemCheck_HackHoldStyles
    *  Player.cs:53483-53492 的渲染侧快照：竿+浮漂在场 → holdStyle 置 1 静持画竿） */
   bobberOwners = new Set<unknown>();

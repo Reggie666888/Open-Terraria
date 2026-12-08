@@ -22,7 +22,12 @@ export const CHEST_MAX_ITEMS = 40;
  *  frameCounter（Chest.cs:78-80 字段,UpdateChestFrames :3599-3657 驱动）。可选字段
  *  =存量存档/联机 ChestData 合成对象零迁移（缺省 0=关）；banks(x<0) 无 tile 姿态
  *  不消费（vanilla _chestInUse 收 chest>=0 门 :3604-3606） */
-export interface ChestData { x: number; y: number; items: Array<{ id: number; stack: number; prefix?: number; favorited?: boolean; placeStyle?: number } | null>; locked?: boolean; frame?: number; frameCounter?: number; /** ★SW-FX11（2026-09-10）：箱名（原版 WF:1660 随箱段持久;重命名 UI 未实装=UI.ts:7358 债,导入/导出环先通） */ name?: string; }
+export interface ChestData { x: number; y: number; items: Array<{ id: number; stack: number; prefix?: number; favorited?: boolean; placeStyle?: number } | null>; locked?: boolean; frame?: number; frameCounter?: number; /** ★SW-FX11（2026-09-10）：箱名（原版 WF:1660 随箱段持久;重命名 UI 未实装=UI.ts:7358 债,导入/导出环先通） */ name?: string;
+  /** Generated supplies. A chest used for player storage leaves the companion's supply pool. */
+  naturalSupply?: true;
+  /** The companion placed and paid for this chest. Player use claims it. */
+  companionStorage?: true;
+}
 
 /** 世界尺寸档（原版 WorldGen.GetWorldSize cs:6518）：≤4200→0 小 / ≤6400→1 中 / 其余→2 大。
  *  UIWorldCreation 三档 = 4200×1200 / 6400×1800 / 8400×2400（WorldGen.cs:11163）。 */
@@ -395,6 +400,7 @@ export class World {
    *  同值硬校验）。自建=genRand.Next(int.MaxValue) 掷值（WorldGen.cs:11364）、
    *  导入=原值;undefined（旧档）→ created-XOR 派生回退 */
   worldId?: number;
+  companionSave?: import('../companion/CompanionActor').CompanionSave;
   /** ★SW-FX43：原版 .wld header 差量快照（全仓生产点=WldImport wldSnap 组装;
    *  随存档链携行至 exportWld writeHeader 快照优先回写——键集/差量裁断注记见彼处） */
   wldSnap?: Record<string, number | boolean | string>;
@@ -622,6 +628,7 @@ export class World {
     //  导出侧台账缺省映射回退;bgStyles 同缝）
     if (p.caveBackX?.length === 3) w.caveBackX = [...p.caveBackX];
     if (p.worldId !== undefined) w.worldId = p.worldId;
+    w.companionSave = p.companionSave;
     w.wldSnap = p.wldSnap; w.teSnap = p.teSnap; w.townRooms = p.townRooms;
     if (p.bgStyles) w.bgStyles = { ...p.bgStyles, cave: [...p.bgStyles.cave] };
     w.shimmerX = p.shimmerX ?? 0; w.shimmerY = p.shimmerY ?? 0;

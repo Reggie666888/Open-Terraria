@@ -59,6 +59,8 @@ const PARTY_MONOLITH = SHEET_MAP.get(455) ?? -1;
  *  （VanillaSpawner.ts:1197/:3634 经 Game.ts:33399 消费）。修=经 SHEET_MAP
  *  构建期平移到内部 id 域（CLOCK_TILE/HONEY_BLOCK 同习语）；计数走扫描环内
  *  shadowCandleLit 累加（补帧门 frameX<18=cs:393-395 1:1,counts 无帧维） */
+const WATER_CANDLE = SHEET_MAP.get(49) ?? -1;
+const PEACE_CANDLE = SHEET_MAP.get(372) ?? -1;
 const SHADOW_CANDLE = SHEET_MAP.get(646) ?? -1;
 
 /** 器件帧态 tile（内部 id → sheet）：139 八音盒 / 207 喷泉 / 410·509 天塔柱 / 480 血月柱
@@ -156,6 +158,8 @@ export interface SceneFlags {
   zoneGlowshroom: boolean;
   zoneMeteor: boolean;
   zoneGraveyard: boolean;
+  waterCandle?: boolean;
+  peaceCandle?: boolean;
   zoneShadowCandle: boolean;   // tile 646 暗影蜡烛（NPC.cs:328-333）
   /** HasClock（SceneMetrics.cs:465-467）：扫描窗内有落地座钟 104 → 玩家 accWatch
    *  提到 3（金表精度时间行,Player.cs:12593-12596）。窗=ZoneScanSize 169×124,
@@ -364,6 +368,7 @@ export function scanScene(
   let oceanSand = 0;
   // 影烛计数（SceneMetrics.cs:393-395 `type==646 && frameX<18` 逐格累加，:819 每扫清零
   // ——帧门=灭档 frameX≥18 不计；counts 表无帧维,故在环内独立累加）
+  let waterCandle = false, peaceCandle = false;
   let shadowCandleLit = 0;
   // 金属探测器累加器(BestOre 三元组 + 优先级/距离;SceneMetrics.cs:152)
   let bestOreP = 0, bestOreD = Infinity, bestOreS = -1, bestOrePx = 0, bestOrePy = 0;
@@ -399,6 +404,8 @@ export function scanScene(
       }
       if (t === SUNFLOWER) sunflower++;
       // 影烛逐格累加（cs:393-395：type==646【内部域=SHADOW_CANDLE】&& frameX<18 亮档）
+      if (t === WATER_CANDLE && st.frameX[i] < 18) waterCandle = true;
+      if (t === PEACE_CANDLE && st.frameX[i] < 18) peaceCandle = true;
       if (t === SHADOW_CANDLE && st.frameX[i] < 18) shadowCandleLit++;
       // isDesertBiomeSand && oceanDepths（SceneMetrics L376-380）：只有普通沙族在
       // 海洋深度带内才计海洋沙；邪恶/神圣沙与沙岩砖族不是 isDesertBiomeSand
@@ -567,6 +574,7 @@ export function scanScene(
     zoneGlowshroom: ddScan ? ddScan.ZoneGlowshroom : mushroom >= MUSHROOM_THRESHOLD,
     zoneMeteor: meteor >= METEOR_THRESHOLD,
     zoneGraveyard: graveyard >= GRAVEYARD_THRESHOLD,
+    waterCandle, peaceCandle,
     zoneShadowCandle: shadowCandleCount > 0,   // ShadowCandle = 原版 tile(sheet) 646
     hasClock,
     zoneDungeon: ddScan ? ddScan.ZoneDungeon : zoneDungeon,

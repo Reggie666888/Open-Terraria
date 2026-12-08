@@ -1,0 +1,11 @@
+Trail Companion · 同行
+
+Add named companions in single-player Terraria with /companion add <name>. Choose a recipient with /companion use <name> or right-click the NPC. Use /companion tell <name> <message> for a one-time order. It follows, explores, collects nearby world drops, harvests early resources, fights nearby enemies, places torches, equips armour and melee weapons, drinks healing potions and brings you items it can acquire or craft. Each companion keeps its own order, inventory, gear, dialogue and experience in this world.
+
+Try /companion follow, /companion 给我做三个火把 or /companion fetch 5 Wood. Press K or enter /companion panel to open the live inspector. Its arrows switch teammates independently of chat. Inspect their task, inventory, actions and conversation history.
+
+用 /companion 添加 小林 和 /companion 添加 小青 让两名队友同时加入。/companion 选择 小林 会将对话和指令发给小林。/companion 查看 小青 可同时查看小青的状态和背包。按 K 或输入 /companion 面板，在窗口内点左右箭头切换观察对象，查看状态、背包、行动和对话。
+
+在单人世界聊天输入 /companion 给我做三个火把 或 /companion 在我身边放3个火把。队友会拾取材料、采集、制作并放置。可用 /companion 装备 木剑、/companion 治疗 和 /companion 状态 检查装备与药水效果。
+
+Offline play works with the mod alone. If you separately run the local agent service, /companion engine on lets it select actions and learn from their observed outcomes. /companion engine off returns to offline play.

@@ -8,7 +8,7 @@
 // 取并集原则:并集只会让"本应是 UI 的点击"更不会穿透为游戏输入;.sw-mobile 等
 // 仅触屏渲染的层在桌面不可见,并集对桌面 mousedown 门零影响(逐字节等价)。
 export const DOM_UI_TARGET_SELECTOR =
-  '.sw-root, .sw-panel, .sw-slot, .sw-recipe, .sw-btn, .sw-chatbox,' +
+  '[data-sw-ui], .sw-root, .sw-panel, .sw-slot, .sw-recipe, .sw-btn, .sw-chatbox,' +
   '.sw-mobile, .sw-hotbar, .sw-tooltip, .sw-drag-ghost,' +
   '.sw-ach-panel, .sw-res-panel, .sw-eqdock, .sw-vinv, .sw-summon-panel,' +
   '.sw-npc-dialog, .sw-npc-shop, .sw-happy-panel, .sw-char-panel';

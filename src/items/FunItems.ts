@@ -196,6 +196,14 @@ export function marshmallowRoastStep(timer: number, overLitCampfire: boolean, rn
 // ---------------------------------------------------------------------------
 export interface ChestLockSpec { delta: number; plantGate: boolean; ach: number }
 
+/** Chest.IsLocked (Chest.cs:282-297), evaluated on the upper left cell. */
+export function isLockedChestFrame(sheet: number, fx: number): boolean {
+  return sheet === 21
+    ? (fx >= 72 && fx <= 106) || (fx >= 144 && fx <= 178) || (fx >= 828 && fx <= 1006)
+      || (fx >= 1296 && fx <= 1330) || (fx >= 1368 && fx <= 1402) || (fx >= 1440 && fx <= 1474)
+    : sheet === 467 && Math.floor(fx / 36) === 13;
+}
+
 export function chestLockOf(sheet: number, frameX: number): ChestLockSpec | null {
   const style = Math.floor(frameX / 36);
   if (sheet === 21) {

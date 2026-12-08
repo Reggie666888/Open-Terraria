@@ -1,0 +1,49 @@
+Mods.TrailCompanion.NPCs.TrailMate.DisplayName: 同行
+
+Mods.TrailCompanion.Keybinds.OpenInspector.DisplayName: 打开队友观察面板
+Mods.TrailCompanion.Inspector.Title: "队友观察"
+Mods.TrailCompanion.Inspector.Status: "状态"
+Mods.TrailCompanion.Inspector.Bag: "背包"
+Mods.TrailCompanion.Inspector.Activity: "行动"
+Mods.TrailCompanion.Inspector.Chat: "对话"
+Mods.TrailCompanion.Inspector.Page: "第 {0} / {1} 页"
+Mods.TrailCompanion.Inspector.NoTarget: "暂无队友"
+Mods.TrailCompanion.Inspector.NoCompanions: "在聊天中输入 /companion 添加 <名字> 招募队友。"
+Mods.TrailCompanion.Inspector.CurrentTask: "委托 · {0}"
+Mods.TrailCompanion.Inspector.CurrentState: "当前行动 · {0}"
+Mods.TrailCompanion.Inspector.Vitals: "生命 {0}    防御 {1}"
+Mods.TrailCompanion.Inspector.Delivery: "{0}   已完成 {1}   剩余 {2}"
+Mods.TrailCompanion.Inspector.Loadout: "装备 · {0}"
+Mods.TrailCompanion.Inspector.Learning: "已学习的情形 · {0}"
+Mods.TrailCompanion.Inspector.Potion: "药水冷却 · {0} 秒"
+Mods.TrailCompanion.Inspector.None: "无"
+Mods.TrailCompanion.Inspector.Dismissed: "已解散"
+Mods.TrailCompanion.Inspector.EmptyBag: "随身背包为空。"
+Mods.TrailCompanion.Inspector.EmptyActivity: "暂无行动记录。"
+Mods.TrailCompanion.Inspector.EmptyChat: "暂无模型对话。"
+Mods.TrailCompanion.Inspector.Order: "收到委托 · {0}"
+Mods.TrailCompanion.Inspector.Succeeded: "已执行 · {0}"
+Mods.TrailCompanion.Inspector.Failed: "未完成 · {0}"
+Mods.TrailCompanion.Inspector.PlayerSaid: "你 · {0}"
+Mods.TrailCompanion.Inspector.Actions.pickup: 拾取掉落物
+Mods.TrailCompanion.Inspector.Actions.harvest: 采集资源
+Mods.TrailCompanion.Inspector.Actions.hunt: 近战攻击
+Mods.TrailCompanion.Inspector.Actions.craft: 制作物品
+Mods.TrailCompanion.Inspector.Actions.place-station: 放置制作工位
+Mods.TrailCompanion.Inspector.Actions.deliver: 交付物品
+Mods.TrailCompanion.Inspector.Actions.scout-left: 向左探索
+Mods.TrailCompanion.Inspector.Actions.scout-right: 向右探索
+Mods.TrailCompanion.Inspector.Actions.heal: 饮用药水
+Mods.TrailCompanion.Inspector.Actions.equip: 穿戴装备
+Mods.TrailCompanion.Inspector.Actions.place-torch: 放置火把
+Mods.TrailCompanion.Inspector.Procedure: "已实测的指令 · {0}"
+Mods.TrailCompanion.Inspector.Actions.atom-jump: "起跳并落地"
+Mods.TrailCompanion.Inspector.Actions.atom-move: "步行"
+Mods.TrailCompanion.Inspector.Actions.atom-pickup: "拾取一组物品"
+Mods.TrailCompanion.Inspector.Actions.atom-harvest: "采集一处资源"
+Mods.TrailCompanion.Inspector.Actions.atom-craft: "制作一批物品"
+Mods.TrailCompanion.Inspector.Actions.atom-deliver: "交付随身物品"
+Mods.TrailCompanion.Inspector.Actions.atom-place-solid: "放置实体块"
+Mods.TrailCompanion.Inspector.Actions.atom-place-torch: "放置火把"
+Mods.TrailCompanion.Inspector.Actions.atom-equip: "穿戴随身装备"
+Mods.TrailCompanion.Inspector.Actions.atom-heal: "饮用药水"

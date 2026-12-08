@@ -634,7 +634,7 @@ export interface DamageMults { melee: number; ranged: number; magic: number; min
  *  @param slots 玩家 58 槽（0-9 快捷栏/10-49 主体/50-53 币/54-57 弹药;58 trash 在仓内
  *               独立字段,原版 inventory[58] 被全链 ignore,可观测面一致）
  *  @param dmg   玩家四系伤害倍率（vanilla player.meleeDamage 等;缺省全 1=固定序） */
-export function sortPlayerInventory(slots: SortSlot[], feedback?: SortFeedback, dmg?: DamageMults): void {
+export function sortPlayerInventory(slots: SortSlot[], feedback?: SortFeedback, dmg?: DamageMults, keepCoinDenominations=false): void {
   // SortInventory 内部不再查 HasLockedInventory（:1562 由调用方 Game.hasLockedInventory
   // 承载——原版 Main.player[myPlayer] 直读,仓内 gate 在 Game.sortInventory）
   let moneyTrough = false;                          // HasItem(905)（:1564,Player.cs:56551 i<58）
@@ -642,7 +642,7 @@ export function sortPlayerInventory(slots: SortSlot[], feedback?: SortFeedback, 
     const it = slots[i];
     if (it && it.stack > 0 && (ITEM_DEFS[it.id]?.vid ?? -1) === 905) { moneyTrough = true; break; }
   }
-  if (!moneyTrough) sortCoins(slots, feedback);     // :1566-1568
+  if (!moneyTrough && !keepCoinDenominations) sortCoins(slots, feedback);     // :1566-1568
   sortAmmo(slots, feedback);                        // :1568
   const ignore = new Set<number>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 50, 51, 52, 53, 54, 55, 56, 57, 58]);  // :1569
   sort({ slots, ignore, chestFeedback: false, feedback }, buildLayerOrder(dmg));

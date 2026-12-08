@@ -73,6 +73,7 @@ export interface SaveData {
      *  WldHeaderFields created-XOR 派生回退。footer 必须与 header 同值
      *  （LoadFooter :3003-3015 硬校验,BadFooter=整档拒载） */
     worldId?: number;
+    companionSave?: import('../companion/CompanionActor').CompanionSave;
     /** ★IIIII20b：StarterNPC 换人一次性迁移标记——换人族旗标在身而存档还是
      *  换人支实装前生成的向导起始位时，首次以修复后客户端载入做顶替并打标。
      *  打标后该世界的后续合法入城（如派对女孩世界玩家补招的向导）不再被动。
@@ -168,7 +169,7 @@ export interface SaveData {
   /** 战争迷雾 0/1 位图（World.explored；原版 .twld MapHelper 段的等价物）。
    *  base64 RLE 同构通道——0/1 游程压到几个字节；旧档缺段 = 全 0 未探索（旧行为，不迁移） */
   explored?: string;
-  chests: Array<{ x: number; y: number; items: Array<{ id: number; stack: number } | null>; locked?: boolean; name?: string }>;
+  chests: Array<{ x: number; y: number; items: Array<{ id: number; stack: number } | null>; locked?: boolean; name?: string; naturalSupply?: true; companionStorage?: true }>;
   /** ★TE 梯队:mod tile entity 实例段(上方 ModTESaveEntry) */
   teMods?: ModTESaveEntry[];
   player: {
@@ -416,6 +417,7 @@ export interface SaveMeta {
   bestiary?: import('../data/Bestiary').BestiarySave;
   /** ★SW-FX43：原版 worldId（SaveData.header.worldId 同名注;World.worldId→此处随档） */
   worldId?: number;
+  companionSave?: import('../companion/CompanionActor').CompanionSave;
   /** ★SW-FX43：caveBackX[3]（SaveData.header.caveBackX 同名注;World.caveBackX→随档） */
   caveBackX?: number[];
   /** ★SW-FX43：wldSnap 原版 header 差量快照（全仓生产点=WldImport wldSnap 组装,
@@ -545,6 +547,7 @@ export function assembleSave(
       //  旧档零迁移;消费端 WldHeaderFields 缺省回退派生）
       caveBackX: meta.caveBackX,
       worldId: meta.worldId,
+      companionSave: meta.companionSave,
       seedFlags: meta.seedFlags,
       // ★IIIII20b（★BJ90 2026-09-15 激活,BJ71 登记①）：换人一次性迁移标落盘——本键此前
       //  仅类型声明（:79/:335）无写位,Game.ts IIIII20b 迁移标每次读档恒假（合法补招向导
@@ -590,7 +593,7 @@ export function assembleSave(
     // 战争迷雾（0/1 位图 RLE：全 0/全 1 各 1 游程 = ~7 字节；undefined 不落段 →
     // JSON.stringify 丢弃该键，旧读档端无害忽略）
     explored: st.explored ? bytesToB64(rlePairs(st.explored)) : undefined,
-    chests: meta.chests.map((c) => ({ x: c.x, y: c.y, locked: c.locked || undefined, name: c.name || undefined, items: c.items.map(mapItem) })),
+    chests: meta.chests.map((c) => ({ x: c.x, y: c.y, locked: c.locked || undefined, name: c.name || undefined, naturalSupply: c.naturalSupply, companionStorage:c.companionStorage, items: c.items.map(mapItem) })),
     // v4:armor/dye/trash/miscEquips/miscDyes/loadouts 逐槽稳定 id(v3 是裸内部下标)
     player: {
       ...player,

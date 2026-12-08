@@ -14,6 +14,28 @@
 // 复检=粘滞（2026-08-26 用户实报，存档解码实证两案）。
 
 import { MOSS_SHEETS, ASH_GROUND_SHEETS } from '../../data/tiles';
+import type { RNG } from '../../core/rng';
+
+/** WallID.cs:58 AllowsPlantsToGrow. */
+export const WALL_ALLOWS_PLANTS = new Set([0, 150, 138, 145, 107, 152, 140, 139, 141, 106, 245, 315, 317,
+  63, 64, 65, 66, 67, 68, 69, 81, 70, 264, 268, 265, 74, 80]);
+const flowers = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const crimsonFlowers = [6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22];
+const ashFlowers = [6, 7, 8, 9, 10];
+
+/** WorldGen.PlaceTile :59561-59592. Consume the common flower roll before the
+ *  crimson/ash override, so live regrowth and generation use the same RNG sequence. */
+export function naturalPlantFrame(rng: RNG, sheet: number, wall: number): number {
+  if (rng.int(0, 49) === 0 || ((sheet === 24 || sheet === 201) && rng.int(0, 39) === 0))
+    return sheet === 201 ? 270 : 144;
+  if (rng.int(0, 34) === 0 || (wall >= 63 && wall <= 70)) {
+    let style = flowers[rng.int(0, flowers.length - 1)];
+    if (sheet === 201) style = crimsonFlowers[rng.int(0, crimsonFlowers.length - 1)];
+    if (sheet === 637) style = ashFlowers[rng.int(0, ashFlowers.length - 1)];
+    return style * 18;
+  }
+  return rng.int(0, 5) * 18;
+}
 
 /** 花族类型配对表（IsFitToPlaceFlowerIn :58726-58733）；637 灰烬草基座——★BJ218 单源 ASH_GROUND_SHEETS（§6j） */
 export const FLOWER_GROUND_SHEETS: Record<number, Set<number>> = {

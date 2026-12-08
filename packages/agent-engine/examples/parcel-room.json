@@ -1,0 +1,10 @@
+{
+  "game": "parcel-room",
+  "version": "1",
+  "facts": {"wrapped": "isWrapped", "sent": "isSent"},
+  "actions": [
+    {"id": "inspect", "description": "Inspect the counter", "call": "inspect"},
+    {"id": "wrap", "description": "Wrap a parcel", "call": "wrap", "available": "canWrap"},
+    {"id": "stamp", "description": "Use the stamp", "call": "stamp", "available": "isWrapped"}
+  ]
+}

@@ -1,0 +1,999 @@
+{
+  "baseline": {
+    "version": "3.1.1",
+    "baseline": true,
+    "action": "follow",
+    "wood": 5,
+    "aboveGround": [],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "在我身边建墙，阻挡怪物"
+      },
+      {
+        "role": "assistant",
+        "content": "我目前不会搭墙。"
+      },
+      {
+        "role": "user",
+        "content": "你可以的，学一下"
+      },
+      {
+        "role": "assistant",
+        "content": "我目前不会搭墙。"
+      }
+    ],
+    "routines": "[]",
+    "calls": [
+      {
+        "message": "在我身边建墙，阻挡怪物",
+        "teaching": false,
+        "companion": {
+          "id": "53932d8a-9647-4fbc-98b6-058092e0d480",
+          "name": "啦啦"
+        },
+        "feedback": false
+      },
+      {
+        "message": "你可以的，学一下",
+        "teaching": false,
+        "companion": {
+          "id": "53932d8a-9647-4fbc-98b6-058092e0d480",
+          "name": "啦啦"
+        },
+        "feedback": false
+      }
+    ]
+  },
+  "current": {
+    "version": "3.2.0",
+    "sha256": "98826f61531b8c2e723998a21cf3e78ef3db996c183910547c6c799a54085847",
+    "receipts": [
+      {
+        "actor": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+        "message": "你可以的，学一下",
+        "newCalls": [
+          {
+            "message": "在我身边建墙，阻挡怪物",
+            "teaching": true,
+            "verification": false,
+            "companion": {
+              "id": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+              "name": "啦啦"
+            },
+            "feedback": false
+          },
+          {
+            "message": "在我身边建墙，阻挡怪物",
+            "teaching": false,
+            "verification": true,
+            "companion": {
+              "id": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+              "name": "啦啦"
+            },
+            "feedback": false,
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -1
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -2
+                  }
+                ],
+                "quantity": 3
+              }
+            ],
+            "check": {
+              "kind": "structure",
+              "step": 0
+            },
+            "hadTeacherHistory": false
+          }
+        ],
+        "woodBefore": 5,
+        "woodAfter": 2,
+        "tiles": [
+          [
+            163,
+            51,
+            10
+          ],
+          [
+            163,
+            52,
+            10
+          ],
+          [
+            163,
+            53,
+            10
+          ]
+        ],
+        "chat": [
+          "你可以的，学一下",
+          "我会先试这个方法：按图样搭建实体方块（3 格）。做完再核对结果。",
+          "现场验证通过，我记住了“在我身边建墙，阻挡怪物”的做法。",
+          "搭好了，使用木材 × 3，已逐格核实图样和实心碰撞。"
+        ]
+      },
+      {
+        "actor": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+        "message": "在我身边建墙，阻挡怪物",
+        "newCalls": [],
+        "woodBefore": 5,
+        "woodAfter": 2,
+        "tiles": [
+          [
+            179,
+            51,
+            10
+          ],
+          [
+            179,
+            52,
+            10
+          ],
+          [
+            179,
+            53,
+            10
+          ]
+        ],
+        "chat": [
+          "在我身边建墙，阻挡怪物",
+          "我记得上次验证过的方法，先核对现场再做。",
+          "现场验证通过，我记住了“在我身边建墙，阻挡怪物”的做法。",
+          "搭好了，使用木材 × 3，已逐格核实图样和实心碰撞。"
+        ]
+      },
+      {
+        "actor": "primary",
+        "message": "在我身边搭个两级小台阶",
+        "newCalls": [
+          {
+            "message": "在我身边搭个两级小台阶",
+            "teaching": true,
+            "verification": false,
+            "companion": {
+              "id": "primary",
+              "name": "星野"
+            },
+            "feedback": false
+          },
+          {
+            "message": "在我身边搭个两级小台阶",
+            "teaching": false,
+            "verification": true,
+            "companion": {
+              "id": "primary",
+              "name": "星野"
+            },
+            "feedback": false,
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 1,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 1,
+                    "dy": -1
+                  }
+                ],
+                "quantity": 3
+              }
+            ],
+            "check": {
+              "kind": "structure",
+              "step": 0
+            },
+            "hadTeacherHistory": false
+          }
+        ],
+        "woodBefore": 5,
+        "woodAfter": 2,
+        "tiles": [
+          [
+            145,
+            53,
+            10
+          ],
+          [
+            146,
+            52,
+            10
+          ],
+          [
+            146,
+            53,
+            10
+          ]
+        ],
+        "chat": [
+          "在我身边搭个两级小台阶",
+          "我会先试这个方法：按图样搭建实体方块（3 格）。做完再核对结果。",
+          "现场验证通过，我记住了“在我身边搭个两级小台阶”的做法。",
+          "搭好了，使用木材 × 3，已逐格核实图样和实心碰撞。"
+        ]
+      }
+    ],
+    "zombieCollision": {
+      "wallX": 163,
+      "withWall": {
+        "right": 2608,
+        "blocked": true
+      },
+      "removed": {
+        "right": 2672,
+        "blocked": false
+      }
+    },
+    "correction": {
+      "removed": [
+        128,
+        53,
+        10
+      ],
+      "corrected": [
+        [
+          128,
+          53,
+          10
+        ],
+        [
+          129,
+          53,
+          10
+        ]
+      ],
+      "failedReceiptDebited": 1,
+      "verifiedReceiptDebited": 2
+    },
+    "failed": [
+      {
+        "role": "user",
+        "content": "帮我搭一架悬在空中的望远镜"
+      },
+      {
+        "role": "assistant",
+        "content": "我向模型请教后，还没有得到能在现场验证的办法。每一步必须用 kind 指定一个已注册的操作 ID。"
+      }
+    ],
+    "rejectedUnrelatedAction": [
+      {
+        "role": "user",
+        "content": "请在我身边搭一间观星小屋"
+      },
+      {
+        "role": "assistant",
+        "content": "我向模型请教后，还没有得到能在现场验证的办法。原地跳跃无法建成玩家要求的观星小屋。"
+      }
+    ],
+    "jump": {
+      "takeoffTick": 1,
+      "landedTick": 24,
+      "risePixels": 28.25999999999999,
+      "modelCalls": 0,
+      "chat": [
+        {
+          "role": "user",
+          "content": "跳起来"
+        },
+        {
+          "role": "assistant",
+          "content": "我现在跳一下。"
+        },
+        {
+          "role": "assistant",
+          "content": "已跳跃并落地 1 次"
+        }
+      ]
+    },
+    "routines": {
+      "la": {
+        "version": 1,
+        "scope": "terraria-web-orders-v1",
+        "routines": [
+          {
+            "goal": "在我身边建墙,阻挡怪物",
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "quantity": 3,
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -1
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -2
+                  }
+                ]
+              }
+            ],
+            "check": {
+              "step": 0,
+              "kind": "structure"
+            }
+          }
+        ]
+      },
+      "primary": {
+        "version": 1,
+        "scope": "terraria-web-orders-v1",
+        "routines": [
+          {
+            "goal": "在我身边搭个两级小台阶",
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "quantity": 3,
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 1,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 1,
+                    "dy": -1
+                  }
+                ]
+              }
+            ],
+            "check": {
+              "step": 0,
+              "kind": "structure"
+            }
+          },
+          {
+            "goal": "在我身边摆个训练标记",
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "quantity": 2,
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 1,
+                    "dy": 0
+                  }
+                ]
+              }
+            ],
+            "check": {
+              "step": 0,
+              "kind": "structure"
+            }
+          }
+        ]
+      }
+    },
+    "calls": [
+      {
+        "message": "在我身边建墙，阻挡怪物",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+          "name": "啦啦"
+        },
+        "feedback": false
+      },
+      {
+        "message": "在我身边建墙，阻挡怪物",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "70705dc2-8b3d-4c38-907f-44b3f90b2dbd",
+          "name": "啦啦"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "buildStructure",
+            "pattern": [
+              {
+                "dx": 0,
+                "dy": 0
+              },
+              {
+                "dx": 0,
+                "dy": -1
+              },
+              {
+                "dx": 0,
+                "dy": -2
+              }
+            ],
+            "quantity": 3
+          }
+        ],
+        "check": {
+          "kind": "structure",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      },
+      {
+        "message": "在我身边搭个两级小台阶",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false
+      },
+      {
+        "message": "在我身边搭个两级小台阶",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "buildStructure",
+            "pattern": [
+              {
+                "dx": 0,
+                "dy": 0
+              },
+              {
+                "dx": 1,
+                "dy": 0
+              },
+              {
+                "dx": 1,
+                "dy": -1
+              }
+            ],
+            "quantity": 3
+          }
+        ],
+        "check": {
+          "kind": "structure",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      },
+      {
+        "message": "在我身边摆个训练标记",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false
+      },
+      {
+        "message": "在我身边摆个训练标记",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "buildStructure",
+            "pattern": [
+              {
+                "dx": 0,
+                "dy": 0
+              },
+              {
+                "dx": 0,
+                "dy": -1
+              },
+              {
+                "dx": 0,
+                "dy": -2
+              }
+            ],
+            "quantity": 3
+          }
+        ],
+        "check": {
+          "kind": "structure",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      },
+      {
+        "message": "在我身边摆个训练标记",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": true,
+        "evidence": "上次教案 [{\"kind\":\"buildStructure\",\"quantity\":3,\"pattern\":[{\"dx\":0,\"dy\":0},{\"dx\":0,\"dy\":-1},{\"dx\":0,\"dy\":-2}]}]。已完成 []。失败现场：地基或已经放好的方块发生变化，现场复核未通过。"
+      },
+      {
+        "message": "在我身边摆个训练标记",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "buildStructure",
+            "pattern": [
+              {
+                "dx": 0,
+                "dy": 0
+              },
+              {
+                "dx": 1,
+                "dy": 0
+              }
+            ],
+            "quantity": 2
+          }
+        ],
+        "check": {
+          "kind": "structure",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      },
+      {
+        "message": "帮我搭一架悬在空中的望远镜",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false
+      },
+      {
+        "message": "帮我搭一架悬在空中的望远镜",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": true,
+        "evidence": "每一步必须用 kind 指定一个已注册的操作 ID。 请检查能否组合已提供的原子。若仍缺能力，请说明具体缺口。"
+      },
+      {
+        "message": "请在我身边搭一间观星小屋",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false
+      },
+      {
+        "message": "请在我身边搭一间观星小屋",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "jump",
+            "quantity": 1
+          }
+        ],
+        "check": {
+          "kind": "action",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      },
+      {
+        "message": "请在我身边搭一间观星小屋",
+        "teaching": true,
+        "verification": false,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": true,
+        "evidence": "原地跳跃无法建成玩家要求的观星小屋。 请检查能否组合已提供的原子。若仍缺能力，请说明具体缺口。"
+      },
+      {
+        "message": "请在我身边搭一间观星小屋",
+        "teaching": false,
+        "verification": true,
+        "companion": {
+          "id": "primary",
+          "name": "星野"
+        },
+        "feedback": false,
+        "steps": [
+          {
+            "kind": "jump",
+            "quantity": 1
+          }
+        ],
+        "check": {
+          "kind": "action",
+          "step": 0
+        },
+        "hadTeacherHistory": false
+      }
+    ]
+  },
+  "liveLesson": {
+    "source": {
+      "http": 200,
+      "result": {
+        "type": "plan",
+        "plan": {
+          "reply": "我会用背包里的5份木材，优先在发现怪物来向的一侧搭一堵5格高的实心墙，挡住那一侧的地面怪物。能飞、跳过墙顶或穿墙的怪物仍可能绕过。",
+          "steps": [
+            {
+              "kind": "buildStructure",
+              "item": "木材",
+              "pattern": [
+                {
+                  "dx": 0,
+                  "dy": 0
+                },
+                {
+                  "dx": 0,
+                  "dy": -1
+                },
+                {
+                  "dx": 0,
+                  "dy": -2
+                },
+                {
+                  "dx": 0,
+                  "dy": -3
+                },
+                {
+                  "dx": 0,
+                  "dy": -4
+                }
+              ],
+              "quantity": 5
+            }
+          ],
+          "check": {
+            "kind": "structure",
+            "step": 0
+          }
+        }
+      },
+      "provider": [
+        {
+          "reply": "我会用背包里的5份木材，优先在发现怪物来向的一侧搭一堵5格高的实心墙，挡住那一侧的地面怪物。能飞、跳过墙顶或穿墙的怪物仍可能绕过。",
+          "instruction": "在我身边建墙，阻挡怪物",
+          "steps": [
+            {
+              "kind": "buildStructure",
+              "item": "木材",
+              "pattern": [
+                {
+                  "dx": 0,
+                  "dy": 0
+                },
+                {
+                  "dx": 0,
+                  "dy": -1
+                },
+                {
+                  "dx": 0,
+                  "dy": -2
+                },
+                {
+                  "dx": 0,
+                  "dy": -3
+                },
+                {
+                  "dx": 0,
+                  "dy": -4
+                }
+              ]
+            }
+          ],
+          "check": {
+            "kind": "structure",
+            "step": 0
+          }
+        },
+        {
+          "verified": true,
+          "instruction": "在我身边建墙，阻挡怪物",
+          "reason": "现有的5份木材足以在玩家附近有实心地基的位置建成五格高的连续实体墙，结构验收可核实墙体具备阻挡该侧地面怪物的能力，无需等怪物实际撞墙。"
+        }
+      ]
+    },
+    "browser": {
+      "version": "3.2.0",
+      "sha256": "98826f61531b8c2e723998a21cf3e78ef3db996c183910547c6c799a54085847",
+      "receipts": [
+        {
+          "actor": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+          "message": "在我身边建墙，阻挡怪物",
+          "newCalls": [
+            {
+              "message": "在我身边建墙，阻挡怪物",
+              "teaching": true,
+              "verification": false,
+              "companion": {
+                "id": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+                "name": "啦啦"
+              },
+              "feedback": false
+            },
+            {
+              "message": "在我身边建墙，阻挡怪物",
+              "teaching": false,
+              "verification": true,
+              "companion": {
+                "id": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+                "name": "啦啦"
+              },
+              "feedback": false,
+              "steps": [
+                {
+                  "kind": "buildStructure",
+                  "item": "木材",
+                  "pattern": [
+                    {
+                      "dx": 0,
+                      "dy": 0
+                    },
+                    {
+                      "dx": 0,
+                      "dy": -1
+                    },
+                    {
+                      "dx": 0,
+                      "dy": -2
+                    },
+                    {
+                      "dx": 0,
+                      "dy": -3
+                    },
+                    {
+                      "dx": 0,
+                      "dy": -4
+                    }
+                  ],
+                  "quantity": 5
+                }
+              ],
+              "check": {
+                "kind": "structure",
+                "step": 0
+              },
+              "hadTeacherHistory": false
+            }
+          ],
+          "woodBefore": 5,
+          "woodAfter": 0,
+          "tiles": [
+            [
+              163,
+              49,
+              10
+            ],
+            [
+              163,
+              50,
+              10
+            ],
+            [
+              163,
+              51,
+              10
+            ],
+            [
+              163,
+              52,
+              10
+            ],
+            [
+              163,
+              53,
+              10
+            ]
+          ],
+          "chat": [
+            "在我身边建墙，阻挡怪物",
+            "我会先试这个方法：按图样搭建实体方块 · 木材（5 格）。做完再核对结果。",
+            "现场验证通过，我记住了“在我身边建墙，阻挡怪物”的做法。",
+            "搭好了，使用木材 × 5，已逐格核实图样和实心碰撞。"
+          ]
+        },
+        {
+          "actor": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+          "message": "在我身边建墙，阻挡怪物",
+          "newCalls": [],
+          "woodBefore": 5,
+          "woodAfter": 0,
+          "tiles": [
+            [
+              179,
+              49,
+              10
+            ],
+            [
+              179,
+              50,
+              10
+            ],
+            [
+              179,
+              51,
+              10
+            ],
+            [
+              179,
+              52,
+              10
+            ],
+            [
+              179,
+              53,
+              10
+            ]
+          ],
+          "chat": [
+            "在我身边建墙，阻挡怪物",
+            "我记得上次验证过的方法，先核对现场再做。",
+            "现场验证通过，我记住了“在我身边建墙，阻挡怪物”的做法。",
+            "搭好了，使用木材 × 5，已逐格核实图样和实心碰撞。"
+          ]
+        }
+      ],
+      "zombieCollision": {
+        "wallX": 163,
+        "withWall": {
+          "right": 2608,
+          "blocked": true
+        },
+        "removed": {
+          "right": 2672,
+          "blocked": false
+        }
+      },
+      "routines": {
+        "version": 1,
+        "scope": "terraria-web-orders-v1",
+        "routines": [
+          {
+            "goal": "在我身边建墙,阻挡怪物",
+            "steps": [
+              {
+                "kind": "buildStructure",
+                "item": "木材",
+                "quantity": 5,
+                "pattern": [
+                  {
+                    "dx": 0,
+                    "dy": 0
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -1
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -2
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -3
+                  },
+                  {
+                    "dx": 0,
+                    "dy": -4
+                  }
+                ]
+              }
+            ],
+            "check": {
+              "step": 0,
+              "kind": "structure"
+            }
+          }
+        ]
+      },
+      "calls": [
+        {
+          "message": "在我身边建墙，阻挡怪物",
+          "teaching": true,
+          "verification": false,
+          "companion": {
+            "id": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+            "name": "啦啦"
+          },
+          "feedback": false
+        },
+        {
+          "message": "在我身边建墙，阻挡怪物",
+          "teaching": false,
+          "verification": true,
+          "companion": {
+            "id": "495b821a-6d15-426a-9417-bb7c40c2f1e1",
+            "name": "啦啦"
+          },
+          "feedback": false,
+          "steps": [
+            {
+              "kind": "buildStructure",
+              "item": "木材",
+              "pattern": [
+                {
+                  "dx": 0,
+                  "dy": 0
+                },
+                {
+                  "dx": 0,
+                  "dy": -1
+                },
+                {
+                  "dx": 0,
+                  "dy": -2
+                },
+                {
+                  "dx": 0,
+                  "dy": -3
+                },
+                {
+                  "dx": 0,
+                  "dy": -4
+                }
+              ],
+              "quantity": 5
+            }
+          ],
+          "check": {
+            "kind": "structure",
+            "step": 0
+          },
+          "hadTeacherHistory": false
+        }
+      ]
+    }
+  }
+}

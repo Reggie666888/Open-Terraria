@@ -13,7 +13,7 @@
 //   biomeFlags/bestiary entryCache/sceneMetrics 域注册面
 //   *mounts/hairs 的 countMax 顶:重置回原版常量(重装载时 bump 回来)
 import { registerDirectorHost } from './director';
-import { _resetModHooksForTests } from './hooks';
+import { _resetModHooksForTests, runModOnUnload } from './hooks';
 import { _resetModBuffsForTests } from './buffs';
 import { _resetModMusicForTests } from './music';
 import { _resetModRarityForTests } from './rarity';
@@ -97,6 +97,7 @@ function teardownDataTables(): void {
 
 /** 一口 teardown(D11:装卸/启停沿调,随后 loadModsPhase1 重跑) */
 export function unloadModsForHotReload(): void {
+  runModOnUnload();
   registerDirectorHost(null);   // ★导演模式宿主随卸载摘除（状态位归零,四读点恢复早退）
   teardownDataTables();
   _resetModHooksForTests();

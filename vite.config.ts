@@ -3,6 +3,8 @@
 // 产出与源码同名的 .js 编译产物，默认扩展序（.js 优先）会让 vitest/vite 解析到
 // 过期的 .js 而不是 .ts 源码（表现为改了 .ts 测试却跑旧逻辑）。
 import { defineConfig, type Plugin } from 'vite';
+import { companionPlanner } from './tools/companion-planner.mjs';
+import { checkPublicCredentials } from './scripts/check-public-credentials.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -146,7 +148,12 @@ export default defineConfig({
     hmr: NO_HMR ? false : undefined,
   },
   cacheDir: process.env.SW_CACHE ?? 'node_modules/.vite',
-  plugins: [vanillaAtlasAuto(), l10nAuditAuto(), atlasLintAuto()],
+  plugins: [
+    {name:'exclude-model-credentials',apply:'build',configResolved(config) {
+      if(config.publicDir && existsSync(config.publicDir)) checkPublicCredentials(config.publicDir);
+    }},
+    companionPlanner(), vanillaAtlasAuto(), l10nAuditAuto(), atlasLintAuto(),
+  ],
 });
 
 /** 素材自洽 lint(tools/atlas-lint.mjs 的 vite 钩子;照搬 l10nAuditAuto 双消费:

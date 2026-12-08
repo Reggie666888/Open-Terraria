@@ -135,6 +135,7 @@ export class SaveClient {
       //  saveGame/buildSaveParts 三处同源;缺一处即「导入→游玩→存档→导出」丢通道。
       //  bgStyles 同族断链=R16-5 落盘值 meta 三处均未喂入,一并接通）
       worldId: world.worldId,
+      companionSave: world.companionSave ? { ...world.companionSave } : undefined,
       caveBackX: world.caveBackX ? [...world.caveBackX] : undefined,
       bgStyles: world.bgStyles ? { ...world.bgStyles, cave: [...world.bgStyles.cave] } : undefined,
       wldSnap: world.wldSnap,

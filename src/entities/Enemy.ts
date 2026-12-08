@@ -1308,7 +1308,7 @@ export class Enemy extends Entity {
       // 离开腐化下潜（:52402-52450）：目标 !ZoneCorrupt && !ZoneCrimson（或死）→ 直下潜。
       // 原版另有 flag7 多玩家扫描（任一存活玩家在腐化即不潜，:52417-52424）——
       // 单人等价于目标自身，联机 Boss 权威在房主，略（登记）
-      const scene = w.scene;
+      const scene = game.sceneForTarget?.(tgt) ?? w.scene;
       const zoneOk = scene == null ? true : (scene.zoneCorrupt || scene.zoneCrimson);
       if (tgt.dead || !zoneOk) {
         if (this.cy / TILE > (w.rockLevel + w.h) / 2) {
@@ -16590,7 +16590,7 @@ export class Enemy extends Entity {
         })();
         if (!statueSkip) {
         const w = game.world;
-        const p = game.player;
+        const p = game.localLootPlayerAt?.(this.cx, this.cy) ?? game.player;
         // 专家/大师判定读**世界难度**（Main.expertMode/masterMode = GameMode 1/2，
         // Main.cs:2775/:2779）——角色难度（软/中/硬核）只管死亡惩罚，不参与掉落
         // （曾错接 p.appearance.difficulty：专家掉落/宝袋被角色难度误触发）
@@ -16710,7 +16710,7 @@ export class Enemy extends Entity {
           // closestPlayer，与上方 luck/hp/mana 同一对象）——原版群系条件读
           // `info.player.Zone*`（Conditions.cs:829-861），非恒房主。单人 closest=null
           // → dropContext 内回退 this.scene，行为零变化。
-          extras: game.dropContext?.(closest),
+          extras: game.dropContext?.(closest, this.cx, this.cy),
         };
         const unmapped = (id: number) => {
           if (!UNMAPPED_WARNED.has(id)) { UNMAPPED_WARNED.add(id); console.warn(`[NpcDrops] 物品 ${id} 无 key 映射，跳过`); }
@@ -16789,7 +16789,7 @@ export class Enemy extends Entity {
           && (lootPlayers
             ? (closest?.zoneDungeon
               ?? (game as unknown as { scene?: { zoneDungeon?: boolean } }).scene?.zoneDungeon)
-            : (game as unknown as { scene?: { zoneDungeon?: boolean } }).scene?.zoneDungeon)
+            : (ctx.extras?.zoneDungeon ?? (game as unknown as { scene?: { zoneDungeon?: boolean } }).scene?.zoneDungeon))
           && rollLuck(ctx.luck ?? 0, ctx.isExpert ? 9 : 13, () => rng.next()) === 0) {
           const st2 = game.world.store;
           // ★BJ688:墙门与魂落点同用重定位锚（原版 :79889/:79891 读 base.Center=

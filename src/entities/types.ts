@@ -30,6 +30,7 @@ export interface GameHooks {
    *  时 Enemy.targetClosest 回退 [player]（单机/测试 mock 零回归）。顺序即槽序
    *  近似（本地=房主槽 0 最先，原版平距严格 < 比较取先扫描者） */
   candidatePlayers?(): import('./Player').Player[];
+  sceneForTarget?(target: import('./Player').Player): World['scene'];
   /** WorldGen.CanKillTile 全式（1457 WorldGen.cs:62716-62832）——帮手链
    *  （MinionProj 的 UsageProxy 等价，Projectile.cs:52238-52250）与玩家侧走**同一个**
    *  原版函数（读 Main.hardMode + 宝箱内容，无玩家上下文）。缺省 undefined =
@@ -418,7 +419,8 @@ export interface GameHooks {
   /** ★issue#46-N17（2026-11-03）：可选结算玩家——原版魂/钥匙/风筝等条件读
    *  `info.player.Zone*`（Conditions.cs:825-871），该 player = NPCLoot 选出的
    *  最近玩家（非恒房主）。Enemy 死亡链传 closest；缺省=房主 scene 回退（旧面）。 */
-  dropContext?(player?: LootPlayerCtx | null): import('../drops/NpcDrops').DropExtras;
+  localLootPlayerAt?(x: number, y: number): import('./Player').Player;
+  dropContext?(player?: LootPlayerCtx | null, x?: number, y?: number): import('../drops/NpcDrops').DropExtras;
   /** 月事件上下文（南瓜月/霜月 wave-gate 掉落条件）：Game 实现，缺省按无事件（恒 false） */
   moonEventCtx?(): { kind: 1 | 2; wave: number } | null;
   /** WorldGen.Skyblock.noAltars（:3062/:3146-3167 读档 Census → 全图无 tile 26 恶魔

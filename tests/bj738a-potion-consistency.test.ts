@@ -510,8 +510,8 @@ describe.skipIf(process.env.SW_BJ738A_MUT)('BJ738⑨ 变异自证（九发恰红
   });
   it('M2 P03 tick→整秒取整（22.5→23=issue 实测病灶） → ②红', () => {
     mutate(GT,
-      'this.player.buffs.apply(BuffType.Resistance, ticks / 60);',
-      'this.player.buffs.apply(BuffType.Resistance, Math.round(ticks / 60));',
+      'recipient.buffs.apply(BuffType.Resistance, ticks / 60);',
+      'recipient.buffs.apply(BuffType.Resistance, Math.round(ticks / 60));',
       '戴贤者石：蘑菇 5');
   });
   it('M3 P04 调整钩拆除（40s 穿石不缩） → ③红', () => {

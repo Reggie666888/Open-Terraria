@@ -1008,6 +1008,21 @@ kvHas('sandboxworld.quicksave').catch((e) => {
         console.warn('[mods] 桌面目录同步失败(跳过):', err);
       }
     }
+    // The development shortcut imports the separately built archive. Production
+    // players use the ordinary mod panel; the game distribution needs no pack.
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('companion') === '1') {
+      try {
+        const { ModStore } = await import('./mods/store');
+        const { readModPack } = await import('./mods/pack');
+        const response = await fetch(import.meta.env.BASE_URL + 'mods/dist/ai_companion.swmod', { cache:'no-store' });
+        if (!response.ok) throw Error('无法读取队友模组');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const { manifest, iconDataUrl } = readModPack(bytes);
+        await new ModStore().install(manifest, bytes, iconDataUrl, { enabled: true });
+      } catch (error) {
+        console.warn('[mods] 队友模组安装失败', error);
+      }
+    }
     await loadModsPhase1();
     // ★2026-10-14 用户令:装载错误必上 console(旧=仅模组面板可见,F12 盲——深链
     //  审计案发现 silent 失效无任何线索)。loaded 一行+每错误一行。

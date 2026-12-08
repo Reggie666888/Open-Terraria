@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
+import { checkPublicCredentials } from './check-public-credentials.mjs';
 
 const PUB = join(import.meta.dirname, '..', 'public');
 
@@ -133,6 +134,7 @@ const hash8 = (buf) => createHash('sha1').update(buf).digest('hex').slice(0, 8);
 
 // ================= CLI（import 守卫——单测导入只拿纯函数） =================
 function main() {
+checkPublicCredentials(PUB);
 function loadJson(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }
 
 const t0 = Date.now();

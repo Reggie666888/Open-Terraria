@@ -46,6 +46,8 @@ export interface ModSystemHooks {
   onWorldLoad?: (game: Game) => void;
   /** Game.destroy(退世界/换世界拆实例) */
   onWorldUnload?: (game: Game) => void;
+  /** 热重载清除模组前释放跨世界资源，包括菜单中的 UI。 */
+  onModUnload?: () => void;
 }
 
 /** ★一百零八刀R2:mod 世界生成 pass 注册面(引擎 WorldGen 在 Beaches 后依序执行;
@@ -850,6 +852,13 @@ export function runModOnWorldLoad(game: Game): void {
 export function runModOnWorldUnload(game: Game): void {
   if (systems.length === 0) return;
   for (let i = 0; i < systems.length; i++) systems[i]!.onWorldUnload?.(game);
+}
+
+export function runModOnUnload(): void {
+  for (const system of systems.splice(0)) {
+    try { system.onModUnload?.(); }
+    catch (error) { console.warn('[mods] 模组卸载回调失败', error); }
+  }
 }
 
 // ---- mod buff tick 注册面(P2;注册表/图标/名称在 mods/buffs.ts) ----

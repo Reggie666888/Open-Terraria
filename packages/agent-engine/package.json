@@ -1,0 +1,10 @@
+{
+  "name": "@sandboxworld/agent-engine",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "files": ["*.mjs", "*.d.mts", "examples/parcel-room.mjs", "examples/parcel-room.json"],
+  "exports": {".": "./engine.mjs", "./interface": "./interface.mjs", "./adapter": "./adapter.mjs", "./memory": "./memory.mjs", "./routines": "./routines.mjs", "./server": "./server.mjs"},
+  "engines": {"node": ">=20"},
+  "scripts": {"start": "node server.mjs"}
+}

@@ -17,6 +17,7 @@
 // 内容(物品/NPC/tile 数据)一律走 content/*.json 声明面(L1 单管线=确定性 id);
 // entry.js 只挂行为/弹幕/配置。键解析经分配表,未注册键 fail-fast。
 import { registerDirectorHost } from './director';
+import * as actorSdk from './actorSdk';
 import type { ModIdAllocation } from './types';
 
 /** ★622:gen pass 源码收集(worker 注入队列;装载期填充,世界创建时读取) */
@@ -60,6 +61,8 @@ import type { ModConfigState } from './config';
 
 export interface ModContext {
   readonly id: string;
+  /** Simulation primitives for mods that instantiate actors in the local world. */
+  readonly actorSdk: typeof actorSdk;
   /** 接管本 mod NPC 的自定义 AI(每 fixedUpdate 调,共享尾段[接触伤害/击退/掉落]照走) */
   npcAi(key: string, fn: (e: unknown, game: unknown, player: unknown) => void): void;
   /** 接管本 mod 物品的左键使用;返回 true=已消费(useTime 节奏自管) */
@@ -415,6 +418,7 @@ export function createModContext(
   };
   return {
     id: modId,
+    actorSdk,
     npcAi(key, fn) { registerNpcAi(idOf('npcs', key), fn as Parameters<typeof registerNpcAi>[1]); },
     onHitNpc(key: string, fn: (e: unknown, game: unknown, ctx: { damage: number; crit: boolean; killed: boolean }) => void) {
       registerModOnHitNpc(idOf('items', key), fn as Parameters<typeof registerModOnHitNpc>[1]);

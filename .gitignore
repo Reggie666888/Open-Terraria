@@ -2,6 +2,12 @@
 
 /node_modules
 
+# Runtime model credentials, including a locally overridden config directory
+.env
+.env.*
+openai.key
+*.profile.json
+
 /dist
 /dist-release
 /dist-analyze
@@ -19,7 +25,8 @@ console.log
 
 /tests/fixtures/worlds/*.wld.json.gz
 
-/mods/
+/mods/*
+!/mods/ai_companion/
 
 # 音效 wav 母带软链(仓库外本地目录,encode-sounds 转码源;克隆侧无需存在,见 ASSETS.md)
 /assets-src

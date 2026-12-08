@@ -1,0 +1,8 @@
+{
+  "id": "ai_companion",
+  "name": "同行 · AI 队友",
+  "version": "3.2.0",
+  "api": 1,
+  "side": "client",
+  "description": "在单人世界里添加具名 AI 队友，分别聊天和下达委托。可独立观察每名队友的决策、待办与模型通信。"
+}

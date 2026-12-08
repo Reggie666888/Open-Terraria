@@ -39,6 +39,7 @@ import type { World } from '../../World';
 import { matureHerbPlants } from './StructuresPass';
 import { growTree } from './TreePass';
 import { genSquareTileFrame, genTileFrame, genKillTile } from './FinalCleanupPass';
+import { WALL_ALLOWS_PLANTS, naturalPlantFrame } from '../../evolution/PlantRules';
 
 /** ★IIII34：水生植物槽坐标探针（仪用，生产零开销）——tag 词表与 x86 rig
  *  SW_WPLOG 逐事件镜像（ln|tag|x|y|extra），仅当测试仪挂 __swWpLog 时生效。 */
@@ -102,9 +103,6 @@ const TILE_MOSS_BRICK = MOSS_BRICK_SHEETS;
 /** TileID.Sets.Boulders（:195）——InvalidTileForPilesOrSpeleothems */
 // TileID.Sets.Boulders——★BJ168-债2（2026-09-19）本地副本拆除,收编 data/tiles.ts
 // 单源 BOULDERS_SHEETS（sheet 域,逐值对拍 10≡10;消费面 417/535/826/1151 同名直改）
-/** WallID.Sets.AllowsPlantsToGrow（WallID.cs:58）——PlaceTile(3) 的墙门（含 0=无墙） */
-const WALL_ALLOWS_PLANTS = new Set([0, 150, 138, 145, 107, 152, 140, 139, 141, 106, 245, 315, 317,
-  63, 64, 65, 66, 67, 68, 69, 81, 70, 264, 268, 265, 74, 80]);
 /** Main.wallHouse（Main.cs 全量，含 153-166 循环段）——Vines 444 凹龛墙门 /
  *  CaveWallsInEnclosedSpaces 重试门（cs:17940,R8-2）
  *  ★BJ204（2026-09-20）副本拆除：表体单源 = world/Housing.ts（三副本逐值对拍全等后
@@ -2896,12 +2894,6 @@ const ASH_SHORT = TILE_BY_KEY['v_637_ash_short_plants']!;
 const GLOW_SHROOM = TILE_BY_KEY['v_71_mushroom_plant']!;
 /** PlaceTile(3) 蘑菇草基座帧表（cs:59546：21/24/27/30/33/36/39/42 抽中再 +Next(3)） */
 const MUSHROOM_FX_LIST = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 27, 30, 33, 36, 39, 42];
-/** 帧表（花窗）——num==3/24 共用（cs:59571） */
-const FLOWER_FX_LIST = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-/** num==201 的花窗帧表（cs:59574） */
-const FLOWER_FX_LIST_201 = [6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22];
-/** num==637 的花窗帧表（cs:59578） */
-const FLOWER_FX_LIST_637 = [6, 7, 8, 9, 10];
 
 /** IsFitToPlaceFlowerIn 的下方草族表（cs:58247）：num → 允许的下方 sheet 集（637 灰烬草基座——★BJ218 单源 ASH_GROUND_SHEETS,§6j） */
 const PLANT_FIT: Record<number, Set<number>> = {
@@ -2970,25 +2962,7 @@ export function placePlantTile(st: TileStore, rng: RNG, x: number, y: number, nu
     return true;
   }
   if (WALL_ALLOWS_PLANTS.has(st.wall[i]) && WALL_ALLOWS_PLANTS.has(st.wall[bi])) {
-    let fx: number;
-    let fxScaled = true;   // 表支/草丛支写 fx*18；蘑菇支 144/270 为绝对帧（cs:59561-59570）
-    if (rng.int(0, 49) === 0 || ((num === 24 || num === 201) && rng.int(0, 39) === 0)) {
-      fx = num === 201 ? 270 : 144;                                       // 蘑菇/恶魔蘑菇帧（绝对值）
-      fxScaled = false;
-    } else if (rng.int(0, 34) === 0 || (st.wall[i] >= 63 && st.wall[i] <= 70)) {
-      // cs:59583-59592：14 元表**无条件先掷**，随后 num==201→16 元表 / num==637→5 元表
-      // **二次掷覆写**（前值弃但掷已耗）——TTTTT 织入定谳（按 num 选表单掷每个
-      // 637/201 样式放置少掷 1；修真序后 3757/3757 逐掷全等）
-      let fx2 = FLOWER_FX_LIST[rng.int(0, FLOWER_FX_LIST.length - 1)];
-      if (num === 201) fx2 = FLOWER_FX_LIST_201[rng.int(0, FLOWER_FX_LIST_201.length - 1)];
-      if (num === 637) fx2 = FLOWER_FX_LIST_637[rng.int(0, FLOWER_FX_LIST_637.length - 1)];
-      fx = fx2;
-    } else {
-      fx = rng.int(0, 5);                                                 // Next(6) 草丛
-    }
-    // ★AAAAAA：蘑菇支 144/270 原版写绝对 frameX（cs:59561/:59566）——曾统一 ×18
-    //   致 2592/4860（金标 144/270；s3/s24/s637 帧债）。
-    st.setTileSilent(x, y, plantTileOf(num), fxScaled ? fx * 18 : fx, 0);
+    st.setTileSilent(x, y, plantTileOf(num), naturalPlantFrame(rng,num,st.wall[i]), 0);
     squareTileFrame(st, rng, x, y);                                       // cs:60281 尾部帧
     return true;
   }

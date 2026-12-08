@@ -110,6 +110,8 @@ export declare interface ModSystemHooks {
   postUpdate?(game: object): void;
   onWorldLoad?(game: object): void;
   onWorldUnload?(game: object): void;
+  /** Called before hot reload removes the mod, including in the title menu. */
+  onModUnload?(): void;
 }
 
 /** ★刀5:mod 全屏后处理 pass(GL 滤镜链最前;lights-and-shadows 首消费方) */
@@ -133,6 +135,9 @@ export declare interface ModTEHandle {
 }
 
 export declare interface ModContext {
+  /** Live actor constructors, registries and world helpers. The host's current
+   * export surface is declared in src/mods/actorSdk.ts. */
+  readonly actorSdk: Readonly<Record<string, unknown>>;
   readonly id: string;
   /** 接管本 mod NPC 自定义 AI(每 fixedUpdate;共享尾段照走) */
   npcAi(key: string, fn: (e: any, game: any, player: any) => void): void;

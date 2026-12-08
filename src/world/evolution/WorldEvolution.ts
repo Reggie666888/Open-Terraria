@@ -47,7 +47,7 @@ import { rollLuck } from '../../stats/Luck';
 import { NOT_CLEARABLE } from '../gen/vanilla/TileRunner';
 import { WALL_HOUSE } from '../Housing';   // Main.wallHouse 全表(含 :10506 153-166 循环段)★BJ204 单源(曾经 SurfaceDecorPasses 中转)
 import { flowerGroundOk, plantBadMatch, plantNewType, PLANT_CHECK_SHEETS,
-  PLANT_CONVERT_KEY } from './PlantRules';
+  PLANT_CONVERT_KEY, WALL_ALLOWS_PLANTS, naturalPlantFrame } from './PlantRules';
 
 /** sheet id → 内部 tile id（首匹配；TILE_DEFS 顺序固定，模块加载时一次构建） */
 const SID = new Map<number, number>();
@@ -1742,6 +1742,19 @@ export class WorldEvolution {
   private place1(x: number, y: number, sheet: number, style = 0, variants = 1, fy = 0): boolean {
     const st = this.host.store;
     if (!st.inBounds(x, y) || this.active(x, y)) return false;
+    if (sheet===24 || sheet===201) {
+      // PlaceTile :59533-59592, as in the world-generation pass. Regrowth
+      // previously used style=0 for every evil plant, making mushrooms finite.
+      const i=st.idx(x,y);
+      if(st.liquid[i] || !this.fitTopPlant(x,y,sheet)) return false;
+      if(this.spreadRng.int(0,12)===0) {
+        st.setTile(x,y,S(sheet===24?32:352));
+        return true;
+      }
+      if(!WALL_ALLOWS_PLANTS.has(st.wall[i]) || !WALL_ALLOWS_PLANTS.has(st.wall[st.idx(x,y+1)])) return false;
+      st.setTile(x,y,S(sheet),naturalPlantFrame(this.spreadRng,sheet,st.wall[i]));
+      return true;
+    }
     const t = S(sheet);
     if (!t) return false;
     st.setTile(x, y, t, (style + (variants > 1 ? Math.floor(this.rng() * variants) : 0)) * 18, fy);

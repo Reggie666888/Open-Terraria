@@ -4,11 +4,18 @@
 // 验收语义（TileObject.cs CanPlace 尾判）：锚点格子与占位格【全部】通过才可放
 //   （num35/num36 双满分制），备选方向按序取首个满分者。
 import anchorsJson from '../data/tile-anchors.json';
-import { TILE_DEFS, TILE_TABLE_SHEETS, TILE_CUT_SHEETS, BREAKABLE_WHEN_PLACING_SHEETS,
+import { TILE_BY_KEY, TILE_DEFS, TILE_TABLE_SHEETS, TILE_CUT_SHEETS, BREAKABLE_WHEN_PLACING_SHEETS,
   PLATFORMS_SHEETS } from '../data/tiles';
+import { TRACK_TILE } from './MinecartTrack';
 import { VAN_TILE_SOLID_EXTRA } from './gen/vanilla/GenSolid';
 import { platformProperTopFrame } from './Torch';
 import { LIQUID_TYPE } from './TileStore';
+
+/** These framed tiles survive a floor change independently of furniture anchors.
+ * WorldGen.cs:86569–86572 reframes a rail from neighbouring rails alone. */
+export function hasIndependentTileFrame(id: number): boolean {
+  return id === TRACK_TILE || id === TILE_BY_KEY['pixel_block'];
+}
 // ★BJ629 件2：Main.tileNoAttach 全表单源（SmartCursor.ts:76 67 项,与 Game.ts 局部
 //  NO_ATTACH_SHEETS 逐值同表——Main.cs :7260-10258 逐条赋值 + 435-439 循环 :10130）。
 //  world←player 引用向无环（SmartCursor 依赖面 data/*+world/{TileStore,Housing,

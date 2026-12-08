@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/stamp-build.mjs && vite",
+    "build:companion": "node scripts/build-companion-mod.mjs",
+    "companion": "npm run build:companion && vite --host 127.0.0.1 --port 5272 --strictPort --open \"/?companion=1\"",
     "l10n": "node scripts/build-l10n.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "build": "node scripts/stamp-build.mjs && node scripts/build-l10n.mjs && node scripts/vanilla-atlas.mjs --index-only && node scripts/pack-assets.mjs && tsc && vite build && node scripts/prune-dist.mjs && node scripts/gen-sw-twa.mjs",
@@ -31,6 +33,7 @@
     "simplex-noise": "^4.0.3"
   },
   "devDependencies": {
+    "esbuild": "~0.21.5",
     "@types/node": "^26.1.2",
     "assemblyscript": "^0.28.20",
     "javascript-obfuscator": "^5.6.0",

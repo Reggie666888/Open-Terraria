@@ -78,6 +78,7 @@ export function packWorld(world: World): { packet: WorldPacket; transfer: ArrayB
     //  主线程同缝;缺任一 = 主线程存档/导出即丢该通道。bgStyles=R16-5 落盘值同缝）
     caveBackX: world.caveBackX ? [...world.caveBackX] : undefined,
     worldId: world.worldId,
+    companionSave: world.companionSave ? { ...world.companionSave } : undefined,
     wldSnap: world.wldSnap,
     teSnap: world.teSnap,
     townRooms: world.townRooms,

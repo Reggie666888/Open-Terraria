@@ -1307,6 +1307,9 @@ export const IS_A_TREE_TRUNK_IDS: ReadonlySet<number> = (() => {
 export const ORE_SHEETS: ReadonlySet<number> = new Set([
   7, 166, 6, 167, 9, 168, 8, 169, 22, 204, 37, 58, 107, 221, 108, 222, 111, 223, 211,
 ]);
+export function isOreTile(type:number):boolean{
+  return ORE_SHEETS.has(TILE_DEFS[type]?.vanilla?.sheet??-1);
+}
 /** TileID.Sets.NotReallySolid（TileID.cs:359={387 高门,388 开门,10}——"看着实心其实能穿"） */
 export const NOT_REALLY_SOLID_SHEETS: ReadonlySet<number> = new Set([387, 388, 10]);
 /** TileID.Sets.IsBeam（TileID.cs:239 全 7 元素）——梁族（火把侧锚单格即可） */

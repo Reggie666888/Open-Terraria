@@ -1,0 +1,1181 @@
+{
+  "autonomousRecoveryVerification": {
+    "seed": 112519079,
+    "profile": "新建的独立 Chrome 存档",
+    "fixture": "在普通世界布置干燥平地和左侧石墙。每次通过游戏的 spawnDrop 在队友右侧 542 像素放置一件物品，队友初始持有目标数量均为零。通过游戏聊天下达委托，按原生固定帧运行。",
+    "initialRequest": {
+      "command": "拾取1个紫晶",
+      "detectedFailure": "附近没有目标掉落物",
+      "service": "OpenAI Chat Completions",
+      "model": "gpt-4.1-mini-2025-04-14",
+      "httpStatus": 200,
+      "usage": {
+        "prompt_tokens": 324,
+        "completion_tokens": 30,
+        "total_tokens": 354
+      },
+      "choice": "survey-right",
+      "modelRequests": 1,
+      "observedX": [
+        2105,
+        2136
+      ],
+      "collectedItem": {
+        "id": 181,
+        "name": "紫晶",
+        "before": 0,
+        "after": 1
+      },
+      "verification": "实际世界掉落物进入队友背包，物品 181，数量 1"
+    },
+    "afterSaveAndReload": {
+      "command": "拾取1个黄玉",
+      "source": "复用已验证解困经验",
+      "choice": "survey-right",
+      "modelRequests": 0,
+      "observedX": [
+        2113,
+        2140
+      ],
+      "collectedItem": {
+        "id": 180,
+        "name": "黄玉",
+        "before": 0,
+        "after": 1
+      },
+      "verification": "实际世界掉落物进入队友背包，物品 180，数量 1",
+      "savedRule": {
+        "action": "recovery:survey-right",
+        "successesBefore": 1,
+        "successesAfter": 2,
+        "failures": 0
+      }
+    },
+    "independentFinalServiceRecheck": {
+      "seed": -1896705356,
+      "profile": "再次新建 Chrome 配置，使用同一受控布置，每次目标初始相距 542 像素。",
+      "service": "OpenAI Chat Completions",
+      "model": "gpt-4.1-mini-2025-04-14",
+      "httpStatus": 200,
+      "usage": {
+        "prompt_tokens": 400,
+        "completion_tokens": 30,
+        "total_tokens": 430
+      },
+      "first": {
+        "command": "拾取1个紫晶",
+        "choice": "survey-right",
+        "modelRequests": 1,
+        "inventoryBefore": 0,
+        "inventoryAfter": 1,
+        "verifiedSuccesses": 1
+      },
+      "afterNativeSaveAndReload": {
+        "command": "拾取1个黄玉",
+        "choice": "survey-right",
+        "modelRequests": 0,
+        "inventoryBefore": 0,
+        "inventoryAfter": 1,
+        "verifiedSuccesses": 2,
+        "failures": 0
+      }
+    }
+  },
+  "naturalCopperDeliveries": [
+    {
+      "seed": 600448024,
+      "worldSize": [
+        4200,
+        1200
+      ],
+      "difficulty": 0,
+      "worldEvil": "腐化",
+      "initialCompanionInventory": [
+        {
+          "id": 3506,
+          "stack": 1
+        },
+        {
+          "id": 3509,
+          "stack": 1
+        }
+      ],
+      "initialPlayerBows": 0,
+      "chatSubmissions": [
+        "给我一把熔火之怒"
+      ],
+      "method": "隔离浏览器内从普通自然新世界开始。通过游戏聊天提交委托，逐帧运行正常游戏逻辑。开发修复期间经游戏存档续跑。",
+      "bossSummons": 3,
+      "observedBossLoot": {
+        "demoniteOre": 46,
+        "shadowScales": 25
+      },
+      "crafts": {
+        "nightmarePickaxe": 1,
+        "hellstoneBars": 15,
+        "moltenFury": 1
+      },
+      "miningSnapshot": {
+        "hellstone": 45,
+        "obsidian": 169,
+        "positionTiles": [
+          2284,
+          1125
+        ]
+      },
+      "requestOutcome": "done",
+      "transfer": {
+        "物品": "熔火之怒",
+        "请求": 1,
+        "转入": 1
+      },
+      "finalPlayerBowStacks": [
+        {
+          "id": 120,
+          "stack": 1,
+          "prefix": 46
+        }
+      ],
+      "finalCompanionBows": 0,
+      "distancePixelsAtSave": {
+        "x": 47.61,
+        "y": 58.39
+      },
+      "saveSha256": "1632771b78ead75be28f18fc0c17818967a5568203a68eb22a5f7344a26f7e43",
+      "freshProfileReadback": {
+        "seed": 600448024,
+        "width": 4200,
+        "height": 1200,
+        "difficulty": 0,
+        "playerBow": 1,
+        "companionBow": 0,
+        "activeOrder": {
+          "kind": "auto",
+          "quantity": 12
+        }
+      },
+      "publicGameReadback": {
+        "seed": 600448024,
+        "width": 4200,
+        "height": 1200,
+        "difficulty": 0,
+        "playerBow": 1,
+        "companionBow": 0,
+        "activeOrder": {
+          "kind": "auto",
+          "quantity": 12
+        },
+        "verifiedRecoveryCount": 0,
+        "verifiedRecoverySkills": [],
+        "playerFileBow": {
+          "id": 120,
+          "stack": 1,
+          "prefix": 46
+        },
+        "localGamePort": 5272
+      },
+      "playerFileSha256": "3e14de83f74d4c44936c1b822c02eeb556f078a9fa83e5639c1cf8f5c1526fee",
+      "verifiedBuildNote": "该档交付在补齐队友原生岩浆接触伤害与模型遇阻求助前完成；随后在新版玩家入口中重新载入并核验了玩家持弓。"
+    },
+    {
+      "seed": 871306415,
+      "worldSize": [
+        4200,
+        1200
+      ],
+      "difficulty": 0,
+      "worldEvil": "猩红",
+      "initialCompanionInventory": [
+        {
+          "id": 3506,
+          "stack": 1
+        },
+        {
+          "id": 3509,
+          "stack": 1
+        }
+      ],
+      "initialPlayerBows": 0,
+      "chatSubmissions": [
+        "给我一把熔火之怒"
+      ],
+      "method": "另一个自然生成的普通世界及独立浏览器档案。仅通过游戏聊天下达一次委托。原生逐帧逻辑加速执行，开发修复期间使用同档存读续跑。",
+      "crafts": {
+        "bloodySpine": 1,
+        "deathbringerPickaxe": 1,
+        "hellstoneBars": 15,
+        "moltenFury": 1
+      },
+      "finalMiningWindow": {
+        "frames": [
+          16,
+          96615
+        ],
+        "requestedFrames": 54494,
+        "underworldFrames": 54494,
+        "scans": 985,
+        "uniqueSeen": 31,
+        "uniqueSelected": 28,
+        "selectedFrames": 3619,
+        "inReachFrames": 1723,
+        "inReachGroundedFrames": 946,
+        "hitCalls": 21,
+        "hitFaces": 7,
+        "broken": 7,
+        "ground": 7,
+        "received": 6
+      },
+      "verifiedForgeCrafts": {
+        "lastBatch": 14,
+        "firstFrame": 60400,
+        "lastFrame": 61635,
+        "nativeForgeTilesNearEveryCraft": true
+      },
+      "harvestSitesSavedForTarget": [
+        {
+          "item": "vi_174_Hellstone",
+          "x": 1964,
+          "y": 1081,
+          "quantity": 1
+        },
+        {
+          "item": "vi_174_Hellstone",
+          "x": 1954,
+          "y": 1081,
+          "quantity": 4
+        },
+        {
+          "item": "vi_174_Hellstone",
+          "x": 1975,
+          "y": 1104,
+          "quantity": 1
+        }
+      ],
+      "transfer": {
+        "物品": "熔火之怒",
+        "请求": 1,
+        "转入": 1
+      },
+      "transferPositionTiles": [
+        2089,
+        305
+      ],
+      "transferFrameInFinalSegment": 141552,
+      "distancePixelsAtTransfer": {
+        "x": 37.9616,
+        "y": 58
+      },
+      "finalPlayerBowStacks": [
+        {
+          "id": 120,
+          "stack": 1
+        }
+      ],
+      "finalCompanionBows": 0,
+      "subsequentActivity": {
+        "kind": "auto",
+        "quantity": 12
+      },
+      "saveSha256": "605c1d11731936ceca70ddd3663f48ca21095e1dff7cc922ff827eb9c51aaaee",
+      "playerFileSha256": "fa409f01376bbe0dabcaef87d07e231dc04b8198655b2d6a041efc84f9940811",
+      "freshProfileReadback": {
+        "seed": 871306415,
+        "width": 4200,
+        "height": 1200,
+        "difficulty": 0,
+        "playerBow": 1,
+        "companionBow": 0,
+        "activeOrder": {
+          "kind": "auto",
+          "quantity": 12
+        }
+      },
+      "publicGameReadback": {
+        "seed": 871306415,
+        "width": 4200,
+        "height": 1200,
+        "difficulty": 0,
+        "playerBow": 1,
+        "companionBow": 0,
+        "activeOrder": {
+          "kind": "auto",
+          "quantity": 12
+        },
+        "verifiedRecoveryCount": 1,
+        "verifiedRecoverySkills": [
+          "revisit-source"
+        ],
+        "playerFileBow": {
+          "id": 120,
+          "stack": 1
+        },
+        "localGamePort": 5272
+      },
+      "testHarnessNote": "交付后队友立即切回 auto；旧探针把这一步的 running 当成原委托尚未结束。原生转入事件、距离、双方背包及两个全新档案的读回共同确认原委托已完成。"
+    }
+  ],
+  "fixture": "隔离的地狱平台矿道，预置可开采矿脉、铁砧和地狱熔炉",
+  "seed": -158809688,
+  "depth": 1050,
+  "underworldLine": 1000,
+  "enemySpawns": true,
+  "message": "给我一把熔火之怒",
+  "initialActor": [
+    [
+      "铜斧",
+      1
+    ],
+    [
+      "铜镐",
+      1
+    ],
+    [
+      "魔矿锭",
+      20
+    ],
+    [
+      "暗影鳞片",
+      12
+    ]
+  ],
+  "initialPlayerBows": 0,
+  "broken": {
+    "56": 15,
+    "58": 45
+  },
+  "crafts": {
+    "已制作梦魇镐 × 1": 1,
+    "已制作狱石锭 × 1": 15,
+    "已制作熔火之怒 × 1": 1
+  },
+  "transfers": [
+    {
+      "物品": "熔火之怒",
+      "请求": 1,
+      "转入": 1
+    }
+  ],
+  "ticks": 6014,
+  "outcome": "done",
+  "status": "已交付 1 个熔火之怒",
+  "finalActor": [
+    [
+      "铜斧",
+      1
+    ],
+    [
+      "铜镐",
+      1
+    ],
+    [
+      "魔矿锭",
+      8
+    ],
+    [
+      "梦魇镐",
+      1
+    ],
+    [
+      "暗影鳞片",
+      6
+    ]
+  ],
+  "finalPlayerBows": 1,
+  "ordinaryNewWorld": {
+    "seed": 600448024,
+    "message": "给我一把熔火之怒",
+    "initialActor": [
+      [
+        "铜斧",
+        1
+      ],
+      [
+        "铜镐",
+        1
+      ]
+    ],
+    "ticks": 10261,
+    "outcome": "failed",
+    "decision": "寻找凝胶 × 1",
+    "status": "附近没有找到可采集的凝胶",
+    "finalActor": [
+      [
+        "铜斧",
+        1
+      ],
+      [
+        "铜镐",
+        1
+      ],
+      [
+        "木材",
+        35
+      ],
+      [
+        "橡实",
+        1
+      ],
+      [
+        "土块",
+        159
+      ],
+      [
+        "石块",
+        20
+      ]
+    ],
+    "finalPlayerBows": 0
+  },
+  "pureCopperRetests": {
+    "seed": 600448024,
+    "worldSize": [
+      4200,
+      1200
+    ],
+    "message": "给我一把熔火之怒",
+    "initialActor": {
+      "铜斧": 1,
+      "铜镐": 1
+    },
+    "initialPlayerBows": 0,
+    "method": "每轮重新生成普通世界，通过游戏内聊天提交同一句目标，逐帧执行游戏逻辑，运行中未添加物品、移动角色或指定子任务。地形种子固定，敌怪与掉落使用运行时随机数。",
+    "runs": [
+      {
+        "change": "同种子复现",
+        "ticks": 10441,
+        "outcome": "failed",
+        "lastDecision": "寻找凝胶 × 1",
+        "status": "附近没有找到可采集的凝胶",
+        "crafts": [
+          {
+            "tick": 680,
+            "event": "已制作工作台 × 1"
+          }
+        ],
+        "completedGalleryTreads": null,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 34,
+          "橡实": 1,
+          "土块": 159,
+          "石块": 20
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "调整地表狩猎时机",
+        "ticks": 20760,
+        "outcome": "failed",
+        "lastDecision": "寻找石块 × 14",
+        "status": "附近没有找到可采集的石块",
+        "crafts": [
+          {
+            "tick": 675,
+            "event": "已制作工作台 × 1"
+          }
+        ],
+        "completedGalleryTreads": null,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 30,
+          "橡实": 1,
+          "土块": 107,
+          "石块": 6,
+          "凝胶": 2,
+          "铜币": 6
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "增加返程平台",
+        "ticks": 24194,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 15",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 680,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 16375,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": null,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 27,
+          "橡实": 1,
+          "土块": 224,
+          "石块": 77,
+          "火把": 3,
+          "铜币": 2
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "加入水平探矿",
+        "ticks": 7380,
+        "outcome": "failed",
+        "lastDecision": "寻找石块 × 14",
+        "status": "前方没有可安全通行的路线",
+        "crafts": [
+          {
+            "tick": 705,
+            "event": "已制作工作台 × 1"
+          }
+        ],
+        "completedGalleryTreads": null,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 22,
+          "橡实": 1,
+          "土块": 107,
+          "石块": 6,
+          "凝胶": 2,
+          "铜币": 3
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "复测矿道分支",
+        "ticks": 13105,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 15",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 685,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 4705,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": null,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 27,
+          "橡实": 1,
+          "土块": 212,
+          "石块": 66,
+          "火把": 3,
+          "铜币": 3
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "受阻时侧向开路",
+        "ticks": 21921,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 13",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 680,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 7455,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": 16,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 31,
+          "橡实": 1,
+          "土块": 361,
+          "石块": 121,
+          "火把": 3,
+          "铁矿": 2,
+          "木平台": 1,
+          "凝胶": 3,
+          "铜币": 9
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "按实际开挖进度续查",
+        "ticks": 24714,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 15",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 685,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 6970,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": 42,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "橡实": 1,
+          "木材": 27,
+          "土块": 316,
+          "石块": 151,
+          "火把": 3,
+          "铜币": 4
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "允许采穿天然宝石层并换层",
+        "ticks": 64193,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 15",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 685,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 17535,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": 139,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 26,
+          "橡实": 1,
+          "土块": 747,
+          "石块": 392,
+          "火把": 3,
+          "红玉": 3,
+          "银矿": 10,
+          "铜币": 4
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "按矿脉分布调整探矿深度",
+        "ticks": 8011,
+        "outcome": "failed",
+        "lastDecision": "寻找石块 × 19",
+        "status": "附近没有找到可采集的石块",
+        "crafts": [
+          {
+            "tick": 685,
+            "event": "已制作工作台 × 1"
+          }
+        ],
+        "completedGalleryTreads": 7,
+        "observedPickups": null,
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 28,
+          "橡实": 1,
+          "回忆药水": 1,
+          "向日葵": 1,
+          "土块": 110,
+          "石块": 1,
+          "凝胶": 1,
+          "铜币": 6
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "修正下行折返点的寻路目标",
+        "ticks": 71359,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 12",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 680,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 24330,
+            "event": "已制作火把 × 3"
+          },
+          {
+            "tick": 58051,
+            "event": "已制作熔炉 × 1"
+          },
+          {
+            "tick": 58132,
+            "event": "已制作铁锭 × 1"
+          }
+        ],
+        "completedGalleryTreads": 72,
+        "observedPickups": [
+          {
+            "tick": 16540,
+            "item": "凝胶",
+            "quantity": 1,
+            "source": "hunt"
+          },
+          {
+            "tick": 49685,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 49815,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 49890,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 55300,
+            "item": "凝胶",
+            "quantity": 1,
+            "source": "hunt"
+          }
+        ],
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 22,
+          "橡实": 1,
+          "土块": 976,
+          "石块": 329,
+          "铁锭": 1,
+          "红玉": 3,
+          "银矿": 7,
+          "坠落之星": 1,
+          "木平台": 1,
+          "铜矿": 1,
+          "方尖碑": 4,
+          "火把": 7,
+          "镣铐": 1,
+          "凝胶": 1,
+          "墓石": 4,
+          "铜币": 16,
+          "银币": 1
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "限定折返点寻路的适用地层后复验",
+        "ticks": 13794,
+        "outcome": "failed",
+        "lastDecision": "寻找石块 × 13",
+        "status": "附近没有找到可采集的石块",
+        "crafts": [
+          {
+            "tick": 685,
+            "event": "已制作工作台 × 1"
+          }
+        ],
+        "completedGalleryTreads": 6,
+        "observedPickups": [
+          {
+            "tick": 6205,
+            "item": "凝胶",
+            "quantity": 2,
+            "source": "hunt"
+          }
+        ],
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 32,
+          "橡实": 1,
+          "土块": 119,
+          "铜矿": 1,
+          "石块": 7,
+          "凝胶": 2,
+          "铜币": 4
+        },
+        "finalPlayerBows": 0
+      },
+      {
+        "change": "放行浅落差洞口并保留已有平台后复验",
+        "ticks": 52682,
+        "outcome": "failed",
+        "lastDecision": "寻找铁矿 × 3",
+        "status": "附近没有找到可采集的铁矿",
+        "crafts": [
+          {
+            "tick": 675,
+            "event": "已制作工作台 × 1"
+          },
+          {
+            "tick": 7560,
+            "event": "已制作火把 × 3"
+          }
+        ],
+        "completedGalleryTreads": 130,
+        "observedPickups": [
+          {
+            "tick": 1240,
+            "item": "凝胶",
+            "quantity": 1,
+            "source": "hunt"
+          },
+          {
+            "tick": 1570,
+            "item": "凝胶",
+            "quantity": 1,
+            "source": "hunt"
+          },
+          {
+            "tick": 17765,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 17920,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 17990,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18060,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18135,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18175,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18250,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18330,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18370,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18445,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18535,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          },
+          {
+            "tick": 18605,
+            "item": "铁矿",
+            "quantity": 1,
+            "source": "mine"
+          }
+        ],
+        "finalBag": {
+          "铜斧": 1,
+          "铜镐": 1,
+          "木材": 31,
+          "橡实": 1,
+          "挖矿药水": 1,
+          "土块": 840,
+          "铜矿": 30,
+          "石块": 327,
+          "火把": 3,
+          "翡翠": 1,
+          "木平台": 1,
+          "银矿": 1,
+          "铁矿": 12,
+          "凝胶": 1,
+          "铜币": 10
+        },
+        "finalPlayerBows": 0
+      }
+    ],
+    "mineControl": {
+      "fixture": "隔离的地狱平台矿道，预置可开采矿脉、铁砧和地狱熔炉",
+      "seed": -735641936,
+      "depth": 1050,
+      "underworldLine": 1000,
+      "enemySpawns": true,
+      "message": "给我一把熔火之怒",
+      "initialActor": [
+        [
+          "铜斧",
+          1
+        ],
+        [
+          "铜镐",
+          1
+        ],
+        [
+          "魔矿锭",
+          20
+        ],
+        [
+          "暗影鳞片",
+          12
+        ]
+      ],
+      "initialPlayerBows": 0,
+      "broken": {
+        "56": 15,
+        "58": 45
+      },
+      "crafts": {
+        "已制作梦魇镐 × 1": 1,
+        "已制作狱石锭 × 1": 15,
+        "已制作熔火之怒 × 1": 1
+      },
+      "transfers": [
+        {
+          "物品": "熔火之怒",
+          "请求": 1,
+          "转入": 1
+        }
+      ],
+      "ticks": 6415,
+      "outcome": "done",
+      "status": "已交付 1 个熔火之怒",
+      "finalActor": [
+        [
+          "铜斧",
+          1
+        ],
+        [
+          "铜镐",
+          1
+        ],
+        [
+          "魔矿锭",
+          8
+        ],
+        [
+          "梦魇镐",
+          1
+        ],
+        [
+          "暗影鳞片",
+          6
+        ]
+      ],
+      "finalPlayerBows": 1
+    }
+  },
+  "naturalWorldRecoveryVerification": {
+    "seed": 871306415,
+    "difficulty": 0,
+    "goal": "获取并交付 熔火之怒 × 1",
+    "obstacle": "同一工作阶段长期没有所需物资或交付进展",
+    "options": [
+      {
+        "id": "prospect-left",
+        "description": "在狱石可能生成的深度，向左下方另开探矿支路，使用携带的镐和垫脚材料",
+        "scope": null
+      },
+      {
+        "id": "prospect-right",
+        "description": "在狱石可能生成的深度，向右下方另开探矿支路，使用携带的镐和垫脚材料",
+        "scope": null
+      },
+      {
+        "id": "equip-armor:792",
+        "description": "先用已有的猩红矿 × 45、组织样本 × 10制作并穿上猩红头盔，防御提升 4，需要 16 次制作，再继续原委托",
+        "scope": "actor"
+      }
+    ],
+    "model": "gpt-4.1-mini-2025-04-14",
+    "httpStatus": 200,
+    "usage": {
+      "prompt_tokens": 933,
+      "completion_tokens": 52,
+      "total_tokens": 985
+    },
+    "reply": {
+      "choice": "prospect-left",
+      "reason": "当前已在狱石可能生成的深度，可在左侧开辟新探矿支路以寻找狱石矿脉，尝试获取缺少的狱石。"
+    },
+    "verifiedTrials": [
+      {
+        "simulationTick": 8295,
+        "source": "模型",
+        "action": "prospect-left",
+        "before": {
+          "x": 2088,
+          "y": 1064,
+          "focus": 174,
+          "stock": 32,
+          "product": 0,
+          "delivered": 0,
+          "losses": 14,
+          "area": "underworld",
+          "hazard": "clear",
+          "phase": "acquire"
+        },
+        "after": {
+          "x": 2047,
+          "y": 1097,
+          "focus": 174,
+          "stock": 33,
+          "product": 0,
+          "delivered": 0,
+          "losses": 14,
+          "area": "underworld",
+          "hazard": "clear",
+          "phase": "acquire"
+        },
+        "receipt": "实际世界掉落物进入队友背包，物品 174，数量 1"
+      },
+      {
+        "simulationTick": 21915,
+        "source": "经验",
+        "action": "prospect-left",
+        "before": {
+          "x": 2077,
+          "y": 1049,
+          "focus": 174,
+          "stock": 33,
+          "product": 0,
+          "delivered": 0,
+          "losses": 15,
+          "area": "underworld",
+          "hazard": "clear",
+          "phase": "acquire"
+        },
+        "after": {
+          "x": 2051,
+          "y": 1088,
+          "focus": 174,
+          "stock": 34,
+          "product": 0,
+          "delivered": 0,
+          "losses": 15,
+          "area": "underworld",
+          "hazard": "clear",
+          "phase": "acquire"
+        },
+        "receipt": "实际世界掉落物进入队友背包，物品 174，数量 1"
+      }
+    ],
+    "replanningInANewMiningArea": {
+      "initialPosition": [
+        2071,
+        1070
+      ],
+      "priorAttempts": [
+        {
+          "id": "backtrack",
+          "result": "行动前提已消失"
+        },
+        {
+          "id": "prospect-left",
+          "result": "预定时间内没有完成所选行动"
+        },
+        {
+          "id": "prospect-right",
+          "result": "验证时间内没有任务进展"
+        },
+        {
+          "id": "survey-left",
+          "result": "执行期间倒地，终止本次试行"
+        },
+        {
+          "id": "revisit-source",
+          "result": "预定时间内没有完成所选行动"
+        },
+        {
+          "id": "revisit-source",
+          "result": "执行期间倒地，终止本次试行"
+        }
+      ],
+      "availableActions": [
+        "change-mining-district-left",
+        "change-mining-district-right"
+      ],
+      "providerResponse": {
+        "tick": 5556,
+        "httpStatus": 200,
+        "model": "gpt-4.1-mini-2025-04-14",
+        "reply": {
+          "choice": "change-mining-district-left",
+          "reason": "当前采区多次无所获且有倒地情况，换区向左移动探索新矿区有望找到所需狱石"
+        },
+        "usage": {
+          "prompt_tokens": 1117,
+          "completion_tokens": 44,
+          "total_tokens": 1161
+        }
+      },
+      "firstHellstoneBar": {
+        "tick": 14430,
+        "event": "已制作狱石锭 × 1"
+      },
+      "miningInNewArea": [
+        {
+          "tick": 19216,
+          "position": [
+            1957,
+            1078
+          ],
+          "ore": 34,
+          "bars": 1
+        },
+        {
+          "tick": 19816,
+          "position": [
+            1956,
+            1078
+          ],
+          "ore": 35,
+          "bars": 1
+        }
+      ],
+      "trialCredited": false,
+      "note": "模型改变了探索方向。换区试行在首次熔炼前已超时，后来的采矿与熔炼没有被写作此次试行的成功经验。"
+    }
+  }
+}

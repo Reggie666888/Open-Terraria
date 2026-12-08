@@ -830,7 +830,7 @@ export function brainOfCthulhuAI(e: Enemy, game: GameHooks, player: Player | nul
   //   localAI[3] 钳 120，>60 后 vy+=(n-60)*0.25、ai[0]=2、alpha=10；恢复则计数递减。
   //   scene 为 null（本帧未扫/宿主无快照）视作"在猩红内"不逃离——原版 ZoneCrimson
   //   是玩家字段，扫描后才有意义，null 不等价 false
-  const scene = game.world.scene;
+  const scene = player ? game.sceneForTarget?.(player) ?? game.world.scene : game.world.scene;
   const playerGone = !player || player.dead || (scene != null && !scene.zoneCrimson);
   if (playerGone) {
     if (e.lai3 < 120) e.lai3 += 1;

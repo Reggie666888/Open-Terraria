@@ -1,0 +1,38 @@
+// Game-owned resources shared with optional actor mods. In particular, registry arrays
+// and constructors must have the same identity as those used by the world simulation.
+export { TILE } from '../core/constants';
+export { RNG } from '../core/rng';
+export { VI_ID } from '../data/itemKeys';
+export { ITEM_BY_KEY, ITEM_DEFS, vanillaItemCreateTile } from '../data/items';
+export { TILE_BY_KEY, TILE_DEFS, TILE_INTERNAL_BY_SHEET, TILE_MOSS_SHEETS, isOreTile } from '../data/tiles';
+export { default as bestiarySpawnTable } from '../data/vanilla-bestiary-spawn.json';
+export { default as itemRarityTable } from '../data/vanilla-itemrare.json';
+export { default as itemValueTable } from '../data/vanilla-itemvalue.json';
+export { default as npcDropTable } from '../data/vanilla-npcdrops.json';
+export { itemCombat, projGravSpec, resolveAmmoProjId } from '../data/vanillaItemCombat';
+export { itemFuncOfVid } from '../data/vanillaItemFunc';
+export { armorSlotIndexOfInternal, isFunctionalAccessory, statOfInternal } from '../data/vanillaItemStats';
+export { variantRareOfVid } from '../data/vanillaItemVariants';
+export { VANILLA_NPCS } from '../data/vanillaNpcs';
+export { rollNaturalPrefixForVid } from '../data/vanillaPrefixes';
+export { projectileData } from '../data/vanillaProjectiles';
+export { RECIPE_GROUP_ITEMS, VANILLA_RECIPES, availableItemCountFor, collectOwnedItems, consumeMaterials, craftableCount, envOk, invIndexOfVanilla, stationSatisfierTiles } from '../data/vanillaRecipes';
+export { evalCond, npcValueOf } from '../drops/NpcDrops';
+export { Arrow } from '../entities/Arrow';
+export { ItemDrop } from '../entities/ItemDrop';
+export { Player } from '../entities/Player';
+export { Lang } from '../i18n/Lang';
+export { ITEM_NAME_BY_ID, ITEM_NAME_EN_BY_ID, ITEM_NAME_ZH_BY_ID } from '../i18n/idNames.generated';
+export { isLockedChestFrame } from '../items/FunItems';
+export { BAG_SIZE, Inventory, canFillEmptyAmmoSlot, coinIndexOf, isPrefixableAccessory } from '../items/Inventory';
+export { canHitLine, canHitLinePoint, canHitPoint } from '../physics/LineOfSight';
+export { defaultAppearance } from '../player/Appearance';
+export { HurtCooldownBuckets, ImmunityCooldownID } from '../player/HurtCooldownBuckets';
+export { BUFF_DEFS, BuffState, BuffType, buffTypeByVanilla } from '../stats/Buffs';
+export { sortPlayerInventory } from '../stats/ItemSorting';
+export { TOUCH_DESTROY, liquidCollision } from '../stats/TouchDamage';
+export { openDoor } from '../world/Door';
+export { WALL_HOUSE } from '../world/Housing';
+export { scanScene } from '../world/SceneMetrics';
+export { anchorSpecOf, hasIndependentTileFrame, validateAnchors } from '../world/TileAnchorValidator';
+export { LIQUID_TYPE } from '../world/TileStore';

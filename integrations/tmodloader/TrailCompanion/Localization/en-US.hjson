@@ -1,0 +1,49 @@
+Mods.TrailCompanion.NPCs.TrailMate.DisplayName: Trail Companion
+
+Mods.TrailCompanion.Keybinds.OpenInspector.DisplayName: Open companion inspector
+Mods.TrailCompanion.Inspector.Title: "Companion inspector"
+Mods.TrailCompanion.Inspector.Status: "Status"
+Mods.TrailCompanion.Inspector.Bag: "Bag"
+Mods.TrailCompanion.Inspector.Activity: "Actions"
+Mods.TrailCompanion.Inspector.Chat: "Chat"
+Mods.TrailCompanion.Inspector.Page: "Page {0} / {1}"
+Mods.TrailCompanion.Inspector.NoTarget: "No companion"
+Mods.TrailCompanion.Inspector.NoCompanions: "Use /companion add <name> to add a teammate."
+Mods.TrailCompanion.Inspector.CurrentTask: "Task · {0}"
+Mods.TrailCompanion.Inspector.CurrentState: "Activity · {0}"
+Mods.TrailCompanion.Inspector.Vitals: "HP {0}    Defence {1}"
+Mods.TrailCompanion.Inspector.Delivery: "{0}   Delivered {1}   Remaining {2}"
+Mods.TrailCompanion.Inspector.Loadout: "Gear · {0}"
+Mods.TrailCompanion.Inspector.Learning: "Learned situations · {0}"
+Mods.TrailCompanion.Inspector.Potion: "Potion cooldown · {0} s"
+Mods.TrailCompanion.Inspector.None: "None"
+Mods.TrailCompanion.Inspector.Dismissed: "Dismissed"
+Mods.TrailCompanion.Inspector.EmptyBag: "The bag is empty."
+Mods.TrailCompanion.Inspector.EmptyActivity: "No recorded actions yet."
+Mods.TrailCompanion.Inspector.EmptyChat: "No model conversations yet."
+Mods.TrailCompanion.Inspector.Order: "Order · {0}"
+Mods.TrailCompanion.Inspector.Succeeded: "Completed · {0}"
+Mods.TrailCompanion.Inspector.Failed: "Unsuccessful · {0}"
+Mods.TrailCompanion.Inspector.PlayerSaid: "You · {0}"
+Mods.TrailCompanion.Inspector.Actions.pickup: Pick up a world item
+Mods.TrailCompanion.Inspector.Actions.harvest: Harvest a resource
+Mods.TrailCompanion.Inspector.Actions.hunt: Melee attack
+Mods.TrailCompanion.Inspector.Actions.craft: Craft an item
+Mods.TrailCompanion.Inspector.Actions.place-station: Place a crafting station
+Mods.TrailCompanion.Inspector.Actions.deliver: Deliver items
+Mods.TrailCompanion.Inspector.Actions.scout-left: Explore left
+Mods.TrailCompanion.Inspector.Actions.scout-right: Explore right
+Mods.TrailCompanion.Inspector.Actions.heal: Drink a potion
+Mods.TrailCompanion.Inspector.Actions.equip: Equip gear
+Mods.TrailCompanion.Inspector.Actions.place-torch: Place a torch
+Mods.TrailCompanion.Inspector.Procedure: "Verified procedure · {0}"
+Mods.TrailCompanion.Inspector.Actions.atom-jump: "Jump and land"
+Mods.TrailCompanion.Inspector.Actions.atom-move: "Walk"
+Mods.TrailCompanion.Inspector.Actions.atom-pickup: "Pick up a stack"
+Mods.TrailCompanion.Inspector.Actions.atom-harvest: "Harvest one resource"
+Mods.TrailCompanion.Inspector.Actions.atom-craft: "Craft one batch"
+Mods.TrailCompanion.Inspector.Actions.atom-deliver: "Deliver held items"
+Mods.TrailCompanion.Inspector.Actions.atom-place-solid: "Place a solid block"
+Mods.TrailCompanion.Inspector.Actions.atom-place-torch: "Place a torch"
+Mods.TrailCompanion.Inspector.Actions.atom-equip: "Equip carried gear"
+Mods.TrailCompanion.Inspector.Actions.atom-heal: "Drink a potion"

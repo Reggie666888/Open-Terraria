@@ -96,6 +96,7 @@ export interface WorldPacket {
    *  主线程同缝;旧包缺省=undefined → 导出侧台账缺省映射回退） */
   caveBackX?: number[];
   worldId?: number;
+  companionSave?: import('../companion/CompanionActor').CompanionSave;
   wldSnap?: SaveData['wldSnap'];
   teSnap?: SaveData['teSnap'];
   townRooms?: SaveData['townRooms'];

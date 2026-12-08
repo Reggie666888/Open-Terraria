@@ -18,7 +18,7 @@ import { playerHurtFloatColor } from '../fx/CombatTextColors';
 import { canBeChasedBy, playerCanHitEnemy, applyBannerDamageDealt, playerProjectileCanHitNpcGate } from './projTargets';
 // ★Forbidden 禁戒套引擎面（组C 终盘 2026-09-18）——656 弹实体 + 几何/预览尘助手
 import { ForbiddenSignProj, canSpawnSandstormFriendly, aimingLaserScan, spawnStormPreviewDust } from './ForbiddenSignProj';
-import { getGlobalHurtBuckets, ImmunityCooldownID } from '../player/HurtCooldownBuckets';
+import { getGlobalHurtBuckets, ImmunityCooldownID, type HurtCooldownBuckets } from '../player/HurtCooldownBuckets';
 import { BeetleMeter } from '../player/BeetleMeter';   // ★BJ745 A16：Hurt 掉球步 buff 栏维护（懒建——Game.tick 前的首拍命中）
 import { randomizeFriendlyInsanityShadow } from './InsanityShadowFriendly';
 import { Inventory, ACC_ARMOR_START } from '../items/Inventory';
@@ -1810,6 +1810,132 @@ export class Player extends Entity {
   /** 本 tick 落地冲击速度（碰撞前 vy≥3 落地才非 0；Game 消费：起爆器 411 坠落触发） */
   landImpactVy = 0;
   private regenAccum = 0;
+
+  /** Shared natural recovery for independently simulated player bodies (Player.cs:19229–19433). */
+  tickNaturalLifeRegen(game:GameHooks,buffHeal=0,eqM=this.equipStats) {
+    // 乘区外 flat lifeRegen 单位缓存（闪亮石静止 +4 :19248;丰盛大餐 +6 :19283-19287;
+    // 魂镰 num3 在下方 soulDrainBonus）
+    let shinyFlatUnits = 0;
+    const heartyFlatUnits = this.buffs.has(BuffType.HeartyMeal) ? 6 : 0;   // 3HP/s
+    this.lifeRegenTime += 1 + (this.buffs.has(BuffType.Honey) ? 2 : 0);   // 蜂蜜 +2/t（:18954 加法并列项）
+    // 神盾水晶 +0.2/t（★V2a 复核 ⚠️e 勘误：原版 :18930-18934 为【加法独立项】,
+    // 曾写成 (1+蜂蜜)×1.2 乘算 → 蜂蜜同挂时 3.6/t vs 原版 3.2/t）
+    if (this.usedAegisCrystal) this.lifeRegenTime += 0.2;
+    // 老猩红甲（1457/1458 :19233）：crimsonRegen → lifeRegenTime += 1/t（独立并列项,
+    // 紧随神盾水晶 +0.2 之后、坐/睡 +3 之前——原版同段位次）
+    if (eqM.crimsonRegen) this.lifeRegenTime += 1;
+    // 坐/睡加成（:19053-19056）：lifeRegenTime +3/tick + 自然回血 ×1.3
+    if (this.sitting || this.sleeping) this.lifeRegenTime += 3;
+    // 魂镰吸魂（:19237-19240 lifeRegenTime += 2；:19277-19282 num3=(5+n)/2 同时加
+    //  lifeRegenTime 与 lifeRegen——R5-F3：旧漏 num3 加 eRT 半边,且把 num3 塞进
+    //  num5 吃移动/专家/mHP 乘区,原版是乘区外 flat）
+    if (this.soulDrain > 0) {
+      this.lifeRegenTime += 2;                       // :19239
+      this.soulDrainBonus = Math.floor((5 + this.soulDrain) / 2);  // :19279
+      this.lifeRegenTime += this.soulDrainBonus;     // :19280 num3 加 eRT
+    } else {
+      this.soulDrainBonus = 0;
+    }
+    if (buffHeal < 0 || this.buffs.dotActiveTick
+      || this.buffs.has(BuffType.Bleeding) || this.buffs.obstructed) this.lifeRegenTime = 0;
+    // ★BJ745 A10（issue#35,2026-11-01）：门摘 !Bleeding/!obstructed——原版 bleed
+    //   （buff 30/163 headcovered → :10119/:11917 bleed 旗）只清 lifeRegenTime
+    //   （:19296-19299）,不清乘区外 flat 与消费环：palladiumRegen +4（:19385-87
+    //   `lifeRegenCount += 4` 无 bleed 门）/闪亮石静止 +4（:19241-49 增量后才轮到
+    //   :19296 清位）/丰盛大餐 +6/魂镰 num3 照常入账——流血/遮挡期帕拉钯快速再生
+    //   61 拍应回 2HP（旧整块门=0）。自然阶梯 num5 读清零后 rt=0 恒 0=天然阻断 ✓。
+    const bleedNow = this.buffs.has(BuffType.Bleeding) || this.buffs.obstructed;
+    if (this.hp > 0 && this.hp < this.maxHp) {
+      // 闪亮石静止档 flag（UpdateLifeRegen :19061-19064：shinyStone &&
+      // IsConsideredStandingStill(:3307 |vx|<0.05&&|vy|<0.05) && itemAnimation==0）。
+      // R5-F2：整段（跳档/加速/减伤半/连续加成/×1.1/0.75 档）曾全缺
+      const eqS = eqM;
+      const shinyStill = !!eqS.shinyStone && Math.abs(this.vx) < 0.05
+        && Math.abs(this.vy) < 0.05 && this.itemAnimTicks <= 0;
+      // eRT 八档阶梯（:19301-19332）+ 3600 封顶档（:19346-19350;闪亮石静止档改走
+      // (RT-3000)/300 连续加成 :19333-19345）
+      const rt = this.lifeRegenTime;
+      let ert = 0;
+      for (const th of [300, 600, 900, 1200, 1500, 1800, 2400, 3000]) if (rt >= th) ert++;
+      let num5 = ert;
+      if (shinyStill) {
+        // :19241-19249：eRT∈(90,1800) 直接跳档 1800；eRT += 4/t；lifeRegen flat +4
+        if (rt > 90 && rt < 1800) this.lifeRegenTime = 1800;
+        if (!bleedNow) this.lifeRegenTime += 4;   // ★BJ745 A10：bleed 清位(:19296)在增量(:19244)后=增量被清,等价省略（免 bleed+闪亮石静止档 lifeRegenTime 终态 4≠原版 0）
+        shinyFlatUnits += 4;
+      } else if (rt >= 3600) {
+        ert++;                       // :19346-19350 第 9 档（非闪亮石静止档）
+        this.lifeRegenTime = 3600;
+      }
+      // 移动系数（:19360 `velocity.X != 0 && grappling[0] < 0 ? ×0.5 : ×1.25`）——
+      // R5-F5：静止判定是【未抓钩】非攀绳;抓钩悬移吃 ×1.25 静止档,站绳移动吃 ×0.5。
+      // 旧 `|vx|>0.01 && !onRope` 两处皆反,已修
+      num5 *= (this.vx !== 0 && !this.grappling[0]) ? 0.5 : 1.25;
+      // 老猩红甲 ×1.5（:19359-19362——原文紧随移动系数、先于闪亮石/篝火乘区）
+      if (eqM.crimsonRegen) num5 *= 1.5;
+      // 篝火乘区（:19369-19372——本仓篝火为 buff,lifeRegen+1 半边在 Buffs 系,此处为乘区）
+      if (this.buffs.has(BuffType.Campfire)) num5 *= 1.1;
+      // 闪亮石 ×1.1（:19365-19368——装备即生效,不要求静止）
+      if (eqS.shinyStone) num5 *= 1.1;
+      // 坐/睡回血 ×1.3（:19351-19355 下半——睡中恒静止吃 1.25 静止档，坐椅同）
+      if (this.sitting || this.sleeping) num5 *= 1.3;
+      // 闪亮石静止连续加成（:19333-19345）：num6=(eRT-3000)/300 钳 30 并入 num5
+      if (shinyStill) {
+        const num6 = Math.min(30, (this.lifeRegenTime - 3000) / 300);
+        if (num6 > 0) num5 += num6;
+      }
+      // 专家且未进食 /2（:19373-19376——闪亮石在栏改 ×0.75 档）
+      const diff = scaleStatsWorld().difficulty;
+      const fed = this.buffs.has(BuffType.WellFed) || this.buffs.has(BuffType.WellFed2) || this.buffs.has(BuffType.WellFed3);
+      if (diff >= GDL.EXPERT && !fed) num5 = eqS.shinyStone ? num5 * 0.75 : num5 / 2;
+      // ★BJ739 B07（2026-10-31）：狂犬病自然回复惩罚（1457 Player.cs:19377-19380——
+      //  紧随专家档同式：`if (rabid) num5 = (!shinyStone) ? num5/2 : num5*0.75`。
+      //  与专家档可叠乘（两 if 并列非 else））
+      if (this.buffs.has(BuffType.Rabies)) num5 = eqS.shinyStone ? num5 * 0.75 : num5 / 2;
+      // mHP 系数（:19381-19382:statLifeMax2/400×0.85+0.15）→ lifeRegen 单位=半HP/s
+      num5 *= this.maxHp / 400 * 0.85 + 0.15;
+      // R5-F6：逐 tick (int)Math.Round 取整（:19383）——旧 (num5/2)*dt 连续积分
+      // 系统性偏快（满血 400 单档静止 1.25→Round 1 = 0.5HP/s,旧 0.625HP/s +25%;
+      // 移动低爬坡 0.5→Round 0 = 原版早期零回复）。C# Math.Round = 银行家舍入
+      //（2.5→2）,同款实现
+      const rf = Math.floor(num5);
+      const rd = num5 - rf;
+      const rounded = rd > 0.5 ? rf + 1 : rd < 0.5 ? rf : (rf % 2 === 0 ? rf : rf + 1);
+      // lifeRegenCount 语义：rounded(num5) + 乘区外 flat（闪亮石静止 +4、丰盛大餐 +6、
+      // 魂镰 num3、快速再生 buff58 +4）逐 tick 入账,满 120 单位 = 1 HP（:19384 +
+      // :19385-19387 palladiumRegen 支 + :19407-19433）。
+      // 快速再生（buff 58=PalladiumRegen）:UpdateLifeRegen :19385-19387
+      // `if (palladiumRegen) { lifeRegenCount += 4; }`——乘区外 flat +2HP/s;
+      // 原版该支在 while(lifeRegenCount>=120) 消费前【无 hp 窗门】(满血时溢出被
+      // 上限钳制吞掉),本仓等价并入再生窗 flat 和。
+      const palladiumRegen = this.hasVanillaBuff(58) ? 4 : 0;
+      this.regenAccum += (rounded + shinyFlatUnits + heartyFlatUnits + this.soulDrainBonus
+        + palladiumRegen) / 120;
+      if (this.regenAccum >= 1) {
+        const n = Math.floor(this.regenAccum);
+        this.regenAccum -= n;
+        const healed = Math.min(this.maxHp, this.hp + n) - this.hp;
+        this.hp += healed;
+        // 老猩红甲脉搏红粒（:19411-19429）：每回 1 HP → 10×dust5（α175/scale1.75/
+        // noGravity,±40px 内嵌偏移 + 速度 = −偏移×0.075 的收束矢量）。原版循环体
+        // 在 while(lifeRegenCount>=120) 的逐 HP 支内——此处按实回点数等比例展开
+        if (healed > 0 && eqM.crimsonRegen && game.vanillaDust) {
+          for (let pt = 0; pt < healed; pt++) {
+            for (let i = 0; i < 10; i++) {
+              const d = game.vanillaDust.spawn(this.x, this.y, this.w, this.h, 5,
+                0, 0, 175, null, 1.75);
+              if (!d) break;
+              d.noGravity = true;
+              const ox = (Math.random() * 81 | 0) - 40;    // Next(-40,41)
+              const oy = (Math.random() * 81 | 0) - 40;
+              d.vx = -ox * 0.075;
+              d.vy = -oy * 0.075;
+            }
+          }
+        }
+      }
+    }
+  }
   stepRenderY = 0;             // 跨台阶的渲染高度补偿（缓动到 0，消除瞬移顿挫）
   stepUp = true;               // Collision.StepUp 自动上台阶（moveAndCollide 内消费）
   /** ★SW-FX34b 2026-09-15：Collision.TileCollision 第 10 参 hoik（Collision.cs:2299
@@ -5497,128 +5623,7 @@ export class Player extends Entity {
         else this.buffs.remove(bt);
       });
     }
-    // 乘区外 flat lifeRegen 单位缓存（闪亮石静止 +4 :19248;丰盛大餐 +6 :19283-19287;
-    // 魂镰 num3 在下方 soulDrainBonus）
-    let shinyFlatUnits = 0;
-    const heartyFlatUnits = this.buffs.has(BuffType.HeartyMeal) ? 6 : 0;   // 3HP/s
-    this.lifeRegenTime += 1 + (this.buffs.has(BuffType.Honey) ? 2 : 0);   // 蜂蜜 +2/t（:18954 加法并列项）
-    // 神盾水晶 +0.2/t（★V2a 复核 ⚠️e 勘误：原版 :18930-18934 为【加法独立项】,
-    // 曾写成 (1+蜂蜜)×1.2 乘算 → 蜂蜜同挂时 3.6/t vs 原版 3.2/t）
-    if (this.usedAegisCrystal) this.lifeRegenTime += 0.2;
-    // 老猩红甲（1457/1458 :19233）：crimsonRegen → lifeRegenTime += 1/t（独立并列项,
-    // 紧随神盾水晶 +0.2 之后、坐/睡 +3 之前——原版同段位次）
-    if (eqM.crimsonRegen) this.lifeRegenTime += 1;
-    // 坐/睡加成（:19053-19056）：lifeRegenTime +3/tick + 自然回血 ×1.3
-    if (this.sitting || this.sleeping) this.lifeRegenTime += 3;
-    // 魂镰吸魂（:19237-19240 lifeRegenTime += 2；:19277-19282 num3=(5+n)/2 同时加
-    //  lifeRegenTime 与 lifeRegen——R5-F3：旧漏 num3 加 eRT 半边,且把 num3 塞进
-    //  num5 吃移动/专家/mHP 乘区,原版是乘区外 flat）
-    if (this.soulDrain > 0) {
-      this.lifeRegenTime += 2;                       // :19239
-      this.soulDrainBonus = Math.floor((5 + this.soulDrain) / 2);  // :19279
-      this.lifeRegenTime += this.soulDrainBonus;     // :19280 num3 加 eRT
-    } else {
-      this.soulDrainBonus = 0;
-    }
-    if (buffHeal < 0 || this.buffs.dotActiveTick
-      || this.buffs.has(BuffType.Bleeding) || this.buffs.obstructed) this.lifeRegenTime = 0;
-    // ★BJ745 A10（issue#35,2026-11-01）：门摘 !Bleeding/!obstructed——原版 bleed
-    //   （buff 30/163 headcovered → :10119/:11917 bleed 旗）只清 lifeRegenTime
-    //   （:19296-19299）,不清乘区外 flat 与消费环：palladiumRegen +4（:19385-87
-    //   `lifeRegenCount += 4` 无 bleed 门）/闪亮石静止 +4（:19241-49 增量后才轮到
-    //   :19296 清位）/丰盛大餐 +6/魂镰 num3 照常入账——流血/遮挡期帕拉钯快速再生
-    //   61 拍应回 2HP（旧整块门=0）。自然阶梯 num5 读清零后 rt=0 恒 0=天然阻断 ✓。
-    const bleedNow = this.buffs.has(BuffType.Bleeding) || this.buffs.obstructed;
-    if (this.hp > 0 && this.hp < this.maxHp) {
-      // 闪亮石静止档 flag（UpdateLifeRegen :19061-19064：shinyStone &&
-      // IsConsideredStandingStill(:3307 |vx|<0.05&&|vy|<0.05) && itemAnimation==0）。
-      // R5-F2：整段（跳档/加速/减伤半/连续加成/×1.1/0.75 档）曾全缺
-      const eqS = eqM;
-      const shinyStill = !!eqS.shinyStone && Math.abs(this.vx) < 0.05
-        && Math.abs(this.vy) < 0.05 && this.itemAnimTicks <= 0;
-      // eRT 八档阶梯（:19301-19332）+ 3600 封顶档（:19346-19350;闪亮石静止档改走
-      // (RT-3000)/300 连续加成 :19333-19345）
-      const rt = this.lifeRegenTime;
-      let ert = 0;
-      for (const th of [300, 600, 900, 1200, 1500, 1800, 2400, 3000]) if (rt >= th) ert++;
-      let num5 = ert;
-      if (shinyStill) {
-        // :19241-19249：eRT∈(90,1800) 直接跳档 1800；eRT += 4/t；lifeRegen flat +4
-        if (rt > 90 && rt < 1800) this.lifeRegenTime = 1800;
-        if (!bleedNow) this.lifeRegenTime += 4;   // ★BJ745 A10：bleed 清位(:19296)在增量(:19244)后=增量被清,等价省略（免 bleed+闪亮石静止档 lifeRegenTime 终态 4≠原版 0）
-        shinyFlatUnits += 4;
-      } else if (rt >= 3600) {
-        ert++;                       // :19346-19350 第 9 档（非闪亮石静止档）
-        this.lifeRegenTime = 3600;
-      }
-      // 移动系数（:19360 `velocity.X != 0 && grappling[0] < 0 ? ×0.5 : ×1.25`）——
-      // R5-F5：静止判定是【未抓钩】非攀绳;抓钩悬移吃 ×1.25 静止档,站绳移动吃 ×0.5。
-      // 旧 `|vx|>0.01 && !onRope` 两处皆反,已修
-      num5 *= (this.vx !== 0 && !this.grappling[0]) ? 0.5 : 1.25;
-      // 老猩红甲 ×1.5（:19359-19362——原文紧随移动系数、先于闪亮石/篝火乘区）
-      if (eqM.crimsonRegen) num5 *= 1.5;
-      // 篝火乘区（:19369-19372——本仓篝火为 buff,lifeRegen+1 半边在 Buffs 系,此处为乘区）
-      if (this.buffs.has(BuffType.Campfire)) num5 *= 1.1;
-      // 闪亮石 ×1.1（:19365-19368——装备即生效,不要求静止）
-      if (eqS.shinyStone) num5 *= 1.1;
-      // 坐/睡回血 ×1.3（:19351-19355 下半——睡中恒静止吃 1.25 静止档，坐椅同）
-      if (this.sitting || this.sleeping) num5 *= 1.3;
-      // 闪亮石静止连续加成（:19333-19345）：num6=(eRT-3000)/300 钳 30 并入 num5
-      if (shinyStill) {
-        const num6 = Math.min(30, (this.lifeRegenTime - 3000) / 300);
-        if (num6 > 0) num5 += num6;
-      }
-      // 专家且未进食 /2（:19373-19376——闪亮石在栏改 ×0.75 档）
-      const diff = scaleStatsWorld().difficulty;
-      const fed = this.buffs.has(BuffType.WellFed) || this.buffs.has(BuffType.WellFed2) || this.buffs.has(BuffType.WellFed3);
-      if (diff >= GDL.EXPERT && !fed) num5 = eqS.shinyStone ? num5 * 0.75 : num5 / 2;
-      // ★BJ739 B07（2026-10-31）：狂犬病自然回复惩罚（1457 Player.cs:19377-19380——
-      //  紧随专家档同式：`if (rabid) num5 = (!shinyStone) ? num5/2 : num5*0.75`。
-      //  与专家档可叠乘（两 if 并列非 else））
-      if (this.buffs.has(BuffType.Rabies)) num5 = eqS.shinyStone ? num5 * 0.75 : num5 / 2;
-      // mHP 系数（:19381-19382:statLifeMax2/400×0.85+0.15）→ lifeRegen 单位=半HP/s
-      num5 *= this.maxHp / 400 * 0.85 + 0.15;
-      // R5-F6：逐 tick (int)Math.Round 取整（:19383）——旧 (num5/2)*dt 连续积分
-      // 系统性偏快（满血 400 单档静止 1.25→Round 1 = 0.5HP/s,旧 0.625HP/s +25%;
-      // 移动低爬坡 0.5→Round 0 = 原版早期零回复）。C# Math.Round = 银行家舍入
-      //（2.5→2）,同款实现
-      const rf = Math.floor(num5);
-      const rd = num5 - rf;
-      const rounded = rd > 0.5 ? rf + 1 : rd < 0.5 ? rf : (rf % 2 === 0 ? rf : rf + 1);
-      // lifeRegenCount 语义：rounded(num5) + 乘区外 flat（闪亮石静止 +4、丰盛大餐 +6、
-      // 魂镰 num3、快速再生 buff58 +4）逐 tick 入账,满 120 单位 = 1 HP（:19384 +
-      // :19385-19387 palladiumRegen 支 + :19407-19433）。
-      // 快速再生（buff 58=PalladiumRegen）:UpdateLifeRegen :19385-19387
-      // `if (palladiumRegen) { lifeRegenCount += 4; }`——乘区外 flat +2HP/s;
-      // 原版该支在 while(lifeRegenCount>=120) 消费前【无 hp 窗门】(满血时溢出被
-      // 上限钳制吞掉),本仓等价并入再生窗 flat 和。
-      const palladiumRegen = this.hasVanillaBuff(58) ? 4 : 0;
-      this.regenAccum += (rounded + shinyFlatUnits + heartyFlatUnits + this.soulDrainBonus
-        + palladiumRegen) / 120;
-      if (this.regenAccum >= 1) {
-        const n = Math.floor(this.regenAccum);
-        this.regenAccum -= n;
-        const healed = Math.min(this.maxHp, this.hp + n) - this.hp;
-        this.hp += healed;
-        // 老猩红甲脉搏红粒（:19411-19429）：每回 1 HP → 10×dust5（α175/scale1.75/
-        // noGravity,±40px 内嵌偏移 + 速度 = −偏移×0.075 的收束矢量）。原版循环体
-        // 在 while(lifeRegenCount>=120) 的逐 HP 支内——此处按实回点数等比例展开
-        if (healed > 0 && eqM.crimsonRegen && game.vanillaDust) {
-          for (let pt = 0; pt < healed; pt++) {
-            for (let i = 0; i < 10; i++) {
-              const d = game.vanillaDust.spawn(this.x, this.y, this.w, this.h, 5,
-                0, 0, 175, null, 1.75);
-              if (!d) break;
-              d.noGravity = true;
-              const ox = (Math.random() * 81 | 0) - 40;    // Next(-40,41)
-              const oy = (Math.random() * 81 | 0) - 40;
-              d.vx = -ox * 0.075;
-              d.vy = -oy * 0.075;
-            }
-          }
-        }
-      }
-    }
+    this.tickNaturalLifeRegen(game,buffHeal,eqM);
     // 上限收缩时钳制
     if (this.hp > this.maxHp) this.hp = this.maxHp;
     // ---- 魔力自然回复 1:1（Player.UpdateManaRegen :19214-19302）----
@@ -5806,9 +5811,7 @@ export class Player extends Entity {
     // ★BJ227 勘误：缩高 6px 臂原版只认【纯 waterWalk】（:27873-27881 `if (waterWalk)
     // num82 -= 6`——waterWalk2 水上漂靴族无此臂,贴浆面即灼烧）。曾用并集 canWaterWalk
     // = 863/907 超授岩浆面行走。buff15 药水原版置 waterWalk（:10102）→ 归纯源。
-    const lavaWalkPure = (eqM.waterWalkLava || this.buffs.canWaterWalk) && this.gravDir !== -1;
-    const lavaProbeH = lavaWalkPure ? this.h - 6 : this.h;
-    this.inLava = liquidCollision(world.store, this.x, this.y, this.w, lavaProbeH, 2); // LavaCollision 盒判定
+    this.inLava = this.touchesLava(world,eqM);
     const flag25 = !wasShimmering && this.inLava;   // :27878-27882（!shimmering 门 + 本拍 LavaCollision）
     this.splashLavaWet = flag25;                    // :27883 lavaWet = flag25
     let wetNow = false;
@@ -6074,79 +6077,7 @@ export class Player extends Entity {
     // 飘字值以 damagePreview 预演回填（floatDealt）、颜色 #FF6020（floatColor）保持
     // 本地像素零漂移且漏斗单点显示防双发；受击音同样由漏斗 PlayHurtSound 单点承载。
     // OnFire 门 = Hurt 返回>0（:27921 `num85 > 0.0` 字面）。
-    // 黑曜石皮 buff:lavaImmune 完全豁免（Player.cs:9573）;★Notes④ 加第二完全豁免源
-    // `lavaImmune |= ashWoodBonus && lavaRose`（:27885 字面）
-    // ★BJ704-G20（R10-P1①）：buff305 熔岩鲨第四豁免源（UpdateBuffs :9992-9998
-    //   `lavaImmune = true; lavaVision = true; fireWalk = true`——坐骑核心特性「岩浆里
-    //   游」的免伤面;G4/G5 建了岩浆悬停/游泳路由但免伤整缺,R10 探针 N2:骑 49 入浆
-    //   90 拍 hp 500→15=边悬停边烧死。lavaVision/fireWalk 两腿另册登记——
-    //   [g20-buff305-lavavision]/[g20-buff305-firewalk]）。姊妹面海龟 4 免淹
-    //   （:5899 drown=false）同族「坐骑 buff 附带免疫」先例。
-    const lavaTotalImmune = this.buffs.obsidianSkin
-      || this.modLavaImmune === true   // ★五百八十六:mod van.lavaImmune 面
-      || (eqM.ashWood === true && !!eqM.lavaRose)
-      || (this.ridingMount && this.mount.buff === 305);   // ★BJ704-G20:buff305（mount 49）
-    // ★BJ709-G34（G32-D2 清偿）:lavaMax 聚合 = 配饰 fx 面（equipStats.lavaMax,
-    //  熔岩护身符族 906/4038/3999/4003 + 908/5000 lavaRose 面,Player.cs:15286/
-    //  :15295）+ 坐骑动态面 p.cartLavaMaxBonus（Hell 矿车 +420,Mount.cs:5138
-    //  UpdateEffects case 22 首行,Minecart.fixedUpdate 逐拍写）= 原版单帧累计
-    //  字段现值（ResetEffects :18779 清零 → ApplyEquips 加配饰 → mount.
-    //  UpdateEffects :25855 加坐骑 → 岩浆段 :27880 消费,同帧序）。
-    const lavaMax = eqM.lavaMax + this.cartLavaMaxBonus;
-    if (this.inLava && !lavaTotalImmune) {
-      if (lavaMax > 0 && this.lavaImmuneTicks > 0) {
-        this.lavaImmuneTicks--;
-      } else if (this.lavaBucketOpen()) {
-        this.lastDamageCause = { kind: 'lava' };            // PlayerDeathReason.ByOther(2)
-        // ★Notes④（四轮蓝队）：num83/num84 双档全表（1457 :27897-27917 字面）——
-        //   主档 80/420；remix(don't dig up) 200/630；ashWoodBonus 在 remix 档改写
-        //   145 后【再除二】（(int) 除法）+ OnFire −210；玫瑰层最后 −45/−210。
-        //   （ashWoodBonus 生产位 = Ash Wood 全套套装加成，见 vanillaArmorSets
-        //    'AshWood' 与 equipStats.ashWood——1456 赋值位 UpdateArmorSetsOld
-        //    :15772-15775；1457 反编译树缺该函数但消费位 :27885/:27904 原样在。
-        //    `lavaImmune |= ashWoodBonus && lavaRose` 同步落。）
-        let num83 = 80;
-        let num84 = 420;
-        if (world.seedFlags.remix === true) {
-          num83 = 200;
-          num84 = 630;
-        }
-        if (eqM.ashWood === true) {
-          if (world.seedFlags.remix === true) {
-            num83 = 145;
-          }
-          num83 = Math.trunc(num83 / 2);
-          num84 -= 210;
-        }
-        if (eqM.lavaRose) {
-          num83 -= 45;
-          num84 -= 210;
-        }
-        // cooldownCounter=ImmunityCooldownID.Lava(4) 经瞬态桶通道注入——日曜盾消耗门
-        // Counter 集 {General,BossNoCheese} 不含（R5-F23 保持,太阳门 effId 派生见 p.damage）
-        const lavaShown = this.damagePreview(num83);
-        if (this.envHurtThroughFunnel(game, num83, this.cx, this.y - 10,
-          ImmunityCooldownID.Lava, lavaShown, '#FF6020') > 0) {
-          // AddBuff(24,num84)：原文门 `num84 > 0 && num85 > 0.0`（:27919——ashWood+
-          // 玫瑰双叠时 num84 恰归 0,不加火）
-          if (num84 > 0) this.buffs.apply(BuffType.OnFire, num84 / 60);
-          game.spawnParticles(this.cx, this.y + this.h / 2, '#FF9A3C', 12, 1.6, { life: 32, grav: -0.05 });
-        }
-      }
-    } else if (!this.inLava || lavaTotalImmune) {
-      this.lavaAccum = 0;
-      // 离浆/浸浆免疫态宽限逐步恢复（Player.cs:27884 flag26=true → :27886
-      //  `if (flag25 && !lavaImmune) flag26=false` → :27926 `if (flag26 &&
-      //  lavaTime < lavaMax) lavaTime++`——浸浆但免疫态（黑曜石皮 :9573/
-      //  buff305 熔岩鲨坐骑/modLavaImmune）原版照回充,旧 !inLava 单门=冻结。
-      //  每 tick +1 非立即回满——护身符 7s 宽限需要等价时间回充）
-      if (lavaMax > 0 && this.lavaImmuneTicks < lavaMax) this.lavaImmuneTicks++;
-    }
-    // ★BJ709-G34（G32-D2 清偿连带）::27930-27932 无条件钳 `lavaTime > lavaMax
-    //  → lavaTime = lavaMax`（岩浆段尾原行）——lavaMax 动态面（下车卸帽/卸护身符）
-    //  立即截断超额宽限。仓内原缺:护身符域静止面不可达（lavaImmuneTicks 只由
-    //  恢复/Spawn 写入且均以 lavaMax 为帽）,坐骑动态面落地后下车拍即需本行。
-    if (this.lavaImmuneTicks > lavaMax) this.lavaImmuneTicks = lavaMax;
+    this.tickLavaExposure(game,eqM);
     // ★SW-RB20a F6①/②（2026-09-15）：OnFire/Stinky 入液清洗收口到 num86 探针
     //  （原版两臂都在 `if (num86)` 支内、先于溅花段 :27982——本仓随湿流程迁入湿流程头,
     //  消费位=下方 if (wetNow) 块首;探针基面由「inWater&&!inLava / 三桶并集」改
@@ -13294,7 +13225,7 @@ export class Player extends Entity {
    *  CalculateDamagePlayersTakeInPVP（dmg−def×0.5 下限 1,吸血/甲虫蓄能消费,
    *  :37953）——需要该口径的消费方自行计算,勿改本返回 */
   damage(dmg: number, srcX: number, srcY: number, knockback = true, pvp = false,
-    cooldownCounter = -1, dodgeable = true): number {
+    cooldownCounter = -1, dodgeable = true, actorBuckets?:HurtCooldownBuckets): number {
     // ★BJ740-A ACC13（issue #30）：dodgeable 参（Hurt :38499 `(whoAmI==Main.myPlayer)
     //   & dodgeable` 闪避族四掷门）——圣骑士盾转移包 dodgeable:false（:38649 实参,
     //   转移伤害不可被黑带/腰布/混乱脑/幻影闪避吞）;其余调用面缺省 true 不变
@@ -13342,7 +13273,10 @@ export class Player extends Entity {
     let effBucketTable: import('../player/HurtCooldownBuckets').HurtCooldownBuckets | null = null;
     {
       const bkt = (this as unknown as { __swNextHitBucket?: { id: number; table: import('../player/HurtCooldownBuckets').HurtCooldownBuckets } }).__swNextHitBucket;
-      if (bkt && bkt.id !== -1) {
+      if(actorBuckets && cooldownCounter>=0){
+        effBucketId=cooldownCounter;
+        effBucketTable=actorBuckets;
+      } else if (bkt && bkt.id !== -1) {
         effBucketId = bkt.id;
         effBucketTable = bkt.table;
       } else if (cooldownCounter === ImmunityCooldownID.BossNoCheese) {
@@ -13385,19 +13319,19 @@ export class Player extends Entity {
     // ★BJ740-A ACC13：五掷各带 dodgeable 门（:38499 `(whoAmI==myPlayer)
     //   & dodgeable`——转移包 dodgeable:false 全跳过,不耗 RNG 掷流）
     if (dodgeable && eq.mysticSashDodge && Math.random() < 0.1) {
-      this.dodgeFullFill(eq.longInvince ? 120 : 80);
+      this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets);
       return 0;
     }
     // 黑带/忍者大师装备 10% 闪避（Player.Hurt :38506-38510 → NinjaDodge :38404
     // SetImmuneTimeForAllTypes 同上——旧漏无敌帧,补；★F13 同步桶表满填）
     if (dodgeable && eq.blackBelt && Math.random() < 0.1) {
-      this.dodgeFullFill(eq.longInvince ? 120 : 80);
+      this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets);
       return 0;
     }
     // ★593:mod 闪避掷门(灾厄 DodgeEffects 消费品闪避族——C# 消费品冷却=受伤量
     //  缩放 lerp 面=登记,本仓 mod 侧自管窗;fn=true=已闪避[效果+冷却自管])
     if (dodgeable && runModDodgeRoll(this, (globalThis as { __swGame?: unknown }).__swGame, dmg)) {
-      this.dodgeFullFill(eq.longInvince ? 120 : 80);
+      this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets);
       return 0;
     }
     // 混乱之脑 3223 完整闪避（Player.Hurt :38511-38515：1/6 且 buff 321 不在栏 →
@@ -13407,7 +13341,7 @@ export class Player extends Entity {
     // bocPulse 消费端（fixedUpdate）只负责挂 321,困惑反伤走 Game.damagePlayer 命中侧；
     // ★F13 同步桶表满填）
     if (dodgeable && eq.boc && Math.random() < 1 / 6 && !this.buffs.has(BuffType.BrainOfConfusionBuff)) {
-      this.dodgeFullFill(eq.longInvince ? 120 : 80);
+      this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets);
       this.bocPulse = 1;
       return 0;
     }
@@ -13423,7 +13357,7 @@ export class Player extends Entity {
     // DelBuff(59) + PutHallowedArmorSetBonusOnCooldown(:38326 timer=1800)——免疫
     // 面走 dodgeFullFill 全桶满填（F13 同款），timer 由 shadowDodgeTimer 承载。
     if (dodgeable && this.hasVanillaBuff(59)) {
-      this.dodgeFullFill(eq.longInvince ? 120 : 80);
+      this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets);
       this.removeVanillaBuff(59);                       // 消费即剥离（:38314-38322）
       this.shadowDodgeTimer = 1800;                     // :38326 重整窗 30s
       return 0;
@@ -13438,7 +13372,7 @@ export class Player extends Entity {
     //  与 preHurt 门注重复展开同一根因,收口为交叉引用）。
     const dmgGateIn = dmg;
     dmg = runModDamageGate(this, dmg);
-    if (dmg <= 0 && dmgGateIn > 0) { this.dodgeFullFill(eq.longInvince ? 120 : 80); return 0; }
+    if (dmg <= 0 && dmgGateIn > 0) { this.dodgeFullFill(eq.longInvince ? 120 : 80,actorBuckets); return 0; }
     // 受击破潜行（Player.Hurt :38530 `stealth = 1f;`——闪避分支已全部早退,走到此处
     // 即伤害落地,无条件复位；潜行装下一帧由更新段自然回蓄。曾缺=潜行态挨打不破隐）
     this.stealth = 1;
@@ -14487,9 +14421,9 @@ export class Player extends Entity {
   /** SetImmuneTimeForAllTypes 全桶满填（★Notes② 四轮蓝队：Player.cs:38298-38306
    *  `immune=true; immuneTime=time; for(i..) hurtCooldowns[i]=time;`——**无条件覆写**
    *  非 max 合并;既有免疫窗可被直接缩短,与原文逐字。桶表 setAll 同为无条件形）。 */
-  private dodgeFullFill(ticks: number): void {
+  private dodgeFullFill(ticks: number,actorBuckets?:HurtCooldownBuckets): void {
     this.iframes = ticks;
-    getGlobalHurtBuckets()?.setAll(ticks);
+    (actorBuckets??getGlobalHurtBuckets())?.setAll(ticks);
   }
 
   // ---- ★A2/A3（清零批·受击域）：环境伤族 msg117 漏斗路由 + Lava 独立桶门 ------------
@@ -14498,9 +14432,94 @@ export class Player extends Entity {
    *  <= 0`）：Lava(4) 是【独立桶】，与 General immune/iframes 位互不查——General 无敌
    *  窗内照常吃岩浆、反之岩浆窗内敌怪接触照常受理（两表互斥判定，:38493 Hurt 入口
    *  分道）。全局桶表缺席（裸测桩）回退旧 iframes 门。 */
-  private lavaBucketOpen(): boolean {
+  private lavaBucketOpen(actorBuckets?:HurtCooldownBuckets): boolean {
+    if(actorBuckets)return !actorBuckets.blocksHit(ImmunityCooldownID.Lava);
     const t = getGlobalHurtBuckets();
     return t ? !t.blocksHit(ImmunityCooldownID.Lava) : this.iframes <= 0;
+  }
+
+  touchesLava(world:GameHooks['world'],eq=this.equipStats){
+    const walk=(eq.waterWalkLava || this.buffs.canWaterWalk) && this.gravDir!==-1;
+    return liquidCollision(world.store,this.x,this.y,this.w,walk?this.h-6:this.h,2);
+  }
+
+  tickLavaExposure(game:GameHooks,eqM=this.equipStats,actorBuckets?:HurtCooldownBuckets){
+    const world=game.world;
+    // 黑曜石皮 buff:lavaImmune 完全豁免（Player.cs:9573）;★Notes④ 加第二完全豁免源
+    // `lavaImmune |= ashWoodBonus && lavaRose`（:27885 字面）
+    // ★BJ704-G20（R10-P1①）：buff305 熔岩鲨第四豁免源（UpdateBuffs :9992-9998
+    //   `lavaImmune = true; lavaVision = true; fireWalk = true`——坐骑核心特性「岩浆里
+    //   游」的免伤面;G4/G5 建了岩浆悬停/游泳路由但免伤整缺,R10 探针 N2:骑 49 入浆
+    //   90 拍 hp 500→15=边悬停边烧死。lavaVision/fireWalk 两腿另册登记——
+    //   [g20-buff305-lavavision]/[g20-buff305-firewalk]）。姊妹面海龟 4 免淹
+    //   （:5899 drown=false）同族「坐骑 buff 附带免疫」先例。
+    const lavaTotalImmune = this.buffs.obsidianSkin
+      || this.modLavaImmune === true   // ★五百八十六:mod van.lavaImmune 面
+      || (eqM.ashWood === true && !!eqM.lavaRose)
+      || (this.ridingMount && this.mount.buff === 305);   // ★BJ704-G20:buff305（mount 49）
+    // ★BJ709-G34（G32-D2 清偿）:lavaMax 聚合 = 配饰 fx 面（equipStats.lavaMax,
+    //  熔岩护身符族 906/4038/3999/4003 + 908/5000 lavaRose 面,Player.cs:15286/
+    //  :15295）+ 坐骑动态面 p.cartLavaMaxBonus（Hell 矿车 +420,Mount.cs:5138
+    //  UpdateEffects case 22 首行,Minecart.fixedUpdate 逐拍写）= 原版单帧累计
+    //  字段现值（ResetEffects :18779 清零 → ApplyEquips 加配饰 → mount.
+    //  UpdateEffects :25855 加坐骑 → 岩浆段 :27880 消费,同帧序）。
+    const lavaMax = eqM.lavaMax + this.cartLavaMaxBonus;
+    if (this.inLava && !lavaTotalImmune) {
+      if (lavaMax > 0 && this.lavaImmuneTicks > 0) {
+        this.lavaImmuneTicks--;
+      } else if (this.lavaBucketOpen(actorBuckets)) {
+        this.lastDamageCause = { kind: 'lava' };            // PlayerDeathReason.ByOther(2)
+        // ★Notes④（四轮蓝队）：num83/num84 双档全表（1457 :27897-27917 字面）——
+        //   主档 80/420；remix(don't dig up) 200/630；ashWoodBonus 在 remix 档改写
+        //   145 后【再除二】（(int) 除法）+ OnFire −210；玫瑰层最后 −45/−210。
+        //   （ashWoodBonus 生产位 = Ash Wood 全套套装加成，见 vanillaArmorSets
+        //    'AshWood' 与 equipStats.ashWood——1456 赋值位 UpdateArmorSetsOld
+        //    :15772-15775；1457 反编译树缺该函数但消费位 :27885/:27904 原样在。
+        //    `lavaImmune |= ashWoodBonus && lavaRose` 同步落。）
+        let num83 = 80;
+        let num84 = 420;
+        if (world.seedFlags.remix === true) {
+          num83 = 200;
+          num84 = 630;
+        }
+        if (eqM.ashWood === true) {
+          if (world.seedFlags.remix === true) {
+            num83 = 145;
+          }
+          num83 = Math.trunc(num83 / 2);
+          num84 -= 210;
+        }
+        if (eqM.lavaRose) {
+          num83 -= 45;
+          num84 -= 210;
+        }
+        // cooldownCounter=ImmunityCooldownID.Lava(4) 经瞬态桶通道注入——日曜盾消耗门
+        // Counter 集 {General,BossNoCheese} 不含（R5-F23 保持,太阳门 effId 派生见 p.damage）
+        const lavaShown = this.damagePreview(num83);
+        const dealt=actorBuckets
+          ? this.damage(num83,this.cx,this.y-10,false,false,ImmunityCooldownID.Lava,true,actorBuckets)
+          : this.envHurtThroughFunnel(game,num83,this.cx,this.y-10,ImmunityCooldownID.Lava,lavaShown,'#FF6020');
+        if (dealt>0) {
+          // AddBuff(24,num84)：原文门 `num84 > 0 && num85 > 0.0`（:27919——ashWood+
+          // 玫瑰双叠时 num84 恰归 0,不加火）
+          if (num84 > 0) this.buffs.apply(BuffType.OnFire, num84 / 60);
+          game.spawnParticles(this.cx, this.y + this.h / 2, '#FF9A3C', 12, 1.6, { life: 32, grav: -0.05 });
+        }
+      }
+    } else if (!this.inLava || lavaTotalImmune) {
+      this.lavaAccum = 0;
+      // 离浆/浸浆免疫态宽限逐步恢复（Player.cs:27884 flag26=true → :27886
+      //  `if (flag25 && !lavaImmune) flag26=false` → :27926 `if (flag26 &&
+      //  lavaTime < lavaMax) lavaTime++`——浸浆但免疫态（黑曜石皮 :9573/
+      //  buff305 熔岩鲨坐骑/modLavaImmune）原版照回充,旧 !inLava 单门=冻结。
+      //  每 tick +1 非立即回满——护身符 7s 宽限需要等价时间回充）
+      if (lavaMax > 0 && this.lavaImmuneTicks < lavaMax) this.lavaImmuneTicks++;
+    }
+    // ★BJ709-G34（G32-D2 清偿连带）::27930-27932 无条件钳 `lavaTime > lavaMax
+    //  → lavaTime = lavaMax`（岩浆段尾原行）——lavaMax 动态面（下车卸帽/卸护身符）
+    //  立即截断超额宽限。仓内原缺:护身符域静止面不可达（lavaImmuneTicks 只由
+    //  恢复/Spawn 写入且均以 lavaMax 为帽）,坐骑动态面落地后下车拍即需本行。
+    if (this.lavaImmuneTicks > lavaMax) this.lavaImmuneTicks = lavaMax;
   }
 
   /** 环境伤族统一出站器：Game.damagePlayer msg117 通用漏斗 + 冷却桶瞬态通道注入。

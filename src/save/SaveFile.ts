@@ -200,6 +200,7 @@ export function buildSaveGameParts(world: World, player: Player, playTimeMs: num
     //  断链系本刀 round-trip 真档验证炸出:R16-5 落盘值只在 SaveData 层,meta 装配三处
     //  均未喂入 → 导入→游玩→存档→导出 13 档背景样式全回 0）
     worldId: world.worldId,
+    companionSave: world.companionSave ? { ...world.companionSave } : undefined,
     caveBackX: world.caveBackX ? [...world.caveBackX] : undefined,
     bgStyles: world.bgStyles ? { ...world.bgStyles, cave: [...world.bgStyles.cave] } : undefined,
     wldSnap: world.wldSnap,
@@ -289,6 +290,7 @@ export function buildSaveParts(world: World): {
     // ★SW-FX43：wld-compat 五通道随档（服务器/worker 件路径与 saveGame 同源,注同上;
     //  bgStyles 同族断链=round-trip 真档验证炸出,一并接通）
     worldId: world.worldId,
+    companionSave: world.companionSave ? { ...world.companionSave } : undefined,
     caveBackX: world.caveBackX ? [...world.caveBackX] : undefined,
     bgStyles: world.bgStyles ? { ...world.bgStyles, cave: [...world.bgStyles.cave] } : undefined,
     wldSnap: world.wldSnap,
@@ -455,9 +457,10 @@ export function loadSaveData(data: SaveData, onTilesProgress?: (p: number) => vo
     return out;
   };
   const v3Chests = (data.chests ?? [])   // ★R16-16 缺段守卫（截断 JSON 曾 .map 即抛）
-    .map((c) => (v3
-      ? { x: c.x, y: c.y, locked: c.locked, name: c.name, items: padChestItems(c.items.map(mapItem)) }
-      : { x: c.x, y: c.y, locked: c.locked, name: c.name, items: padChestItems(c.items) }));
+    .map((c) => ({ x: c.x, y: c.y, locked: c.locked, name: c.name,
+      naturalSupply: c.naturalSupply === true ? true as const : undefined,
+      companionStorage: c.companionStorage === true ? true as const : undefined,
+      items: padChestItems(v3 ? c.items.map(mapItem) : c.items) }));
   if (v3 && data.player) {
     data.player = remapPlayerSlots(data.player, v3, v4);
   }
@@ -481,6 +484,7 @@ export function loadSaveData(data: SaveData, onTilesProgress?: (p: number) => vo
   //  teSnap 载入后按原版 CheckValidTile 淘汰（见 tiles 解码后的 prune 段）
   if (data.header.caveBackX?.length === 3) world.caveBackX = [...data.header.caveBackX];
   if (data.header.worldId !== undefined) world.worldId = data.header.worldId;
+  world.companionSave = data.header.companionSave;
   world.wldSnap = data.wldSnap;
   world.teSnap = data.teSnap;
   world.townRooms = data.townRooms;

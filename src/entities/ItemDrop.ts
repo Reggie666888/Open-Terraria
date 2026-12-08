@@ -173,6 +173,18 @@ export class ItemDrop extends Entity {
     else { this.w = 12; this.h = 12; }
   }
 
+  collectHeart(player:Player,game:GameHooks) {
+    if(this.pickup!=='heart' || this.dead || player.dead || this.age<=this.noGrabDelay ||
+       this.x>=player.x+player.w || this.x+this.w<=player.x ||
+       this.y>=player.y+player.h || this.y+this.h<=player.y)return false;
+    player.hp=Math.min(player.maxHp,player.hp+20);
+    game.addDamageNumber(player.cx,player.y,20,false,'#40E080');
+    this.dead=true;
+    game.recLog?.('pickup',{key:this.pickup,n:1});
+    game.playSfx('pickup',1);
+    return true;
+  }
+
   fixedUpdate(dt: number, game: GameHooks) {
     this.age++;
     this.grabbed = false;   // beingGrabbed 每 tick 复位（WorldItem.cs:437,拉取路径再置位）
@@ -309,8 +321,8 @@ export class ItemDrop extends Entity {
             // （Player.nebulaBuffIcons UI 补 C 批已挂 Buff_173-181.png）
             player.nebulaLevelup(nebulaBoosterFamOf(ITEM_DEFS[this.itemId]?.vid ?? -1));
           } else if (this.pickup === 'heart') {
-            player.hp = Math.min(player.maxHp, player.hp + 20);
-            game.addDamageNumber(player.cx, player.y, 20, false, '#40E080');
+            this.collectHeart(player,game);
+            return;
           } else if (this.pickup === 'manastar') {
             // 法力斗篷之星 4143(Player.cs:35357-35371):音 7 + 魔力 +50 + ManaHeat(0.2,2s)
             player.mana = Math.min(player.maxMana, player.mana + 50);

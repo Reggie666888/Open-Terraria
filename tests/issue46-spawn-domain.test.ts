@@ -209,7 +209,7 @@ describe('issue46-N01 getSpawnRate 具名入参', () => {
     const call = src.slice(s, src.indexOf('});', s));
     expect(call).toContain('invisibility: p.buffs.has(BuffType.Invisibility)');
     expect(call).toContain('anglerSetSpawnReduction: p.equipStats.anglerSetSpawnReduction');
-    expect(call).toContain('zoneShadowCandle: this.scene?.zoneShadowCandle ?? false');
+    expect(call).toContain('zoneShadowCandle: scene?.zoneShadowCandle ?? false');
     expect(src).not.toContain('this.vanillaSpawner.getSpawnRate(');
   });
 });

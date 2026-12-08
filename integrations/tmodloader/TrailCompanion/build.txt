@@ -1,0 +1,5 @@
+displayName = Trail Companion · 同行
+author = Trail Companion contributors
+version = 0.3.0
+side = Both
+buildIgnore = *.csproj, *.user, bin/*, obj/*, .env, .env.*, */.env, */.env.*, openai.key, */openai.key, *.profile.json

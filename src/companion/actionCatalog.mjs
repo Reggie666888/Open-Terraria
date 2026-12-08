@@ -1,0 +1,21 @@
+// Describes the game adapter's executable actions to both the chat UI and its model teacher.
+export const actionCatalog = {
+  follow:{label:'跟随',operation:'持续跟随玩家；抵达身边后有回执。'},
+  wait:{label:'原地等候',operation:'持续待命，保持当前位置。'},
+  auto:{label:'自主行动',operation:'恢复队友自主行动，直到收到其他指令。'},
+  explore:{label:'探索',operation:'持续在世界中探索。'},
+  jump:{label:'跳跃',operation:'从地面实际起跳并落地，可用 quantity 指定 1–20 次，默认一次。'},
+  gather:{label:'收集木材',operation:'砍树取得 quantity 份木材，材料由队友保管。'},
+  deliver:{label:'交付',operation:'走回玩家身边交付队友持有的木材。'},
+  craft:{label:'制作并交付',operation:'查配方，取得材料和可用工位，制作 item × quantity 并交付。'},
+  obtain:{label:'取得并交付',operation:'取得 item × quantity 后交付玩家。'},
+  equip:{label:'装备',operation:'将物品 item 装备给队友自身。'},
+  heal:{label:'恢复生命',operation:'检查药品、生命和冷却并尝试使用。'},
+  hunt:{label:'寻找怪物材料',operation:'搜寻掉落指定物品 item 的怪物并取得数量 quantity。'},
+  pickup:{label:'拾取',operation:'从附近实际掉落中取得 item × quantity。'},
+  mine:{label:'采矿',operation:'寻找并开采可达且当前工具可挖的指定材料 item。'},
+  place:{label:'在玩家身边放置',operation:'在玩家附近找到可放置位置并实际放置火把物品 item × quantity。'},
+  surveySite:{label:'勘察地基',operation:'走到玩家身边检查附近实心地基和图样所需净空，不消耗材料。可传与 buildStructure 相同的 pattern；省略图样时只检查一格地基。回执报告是否有合适地点、尺寸和地基坐标。'},
+  inspectHousing:{label:'检查住房',operation:'检查最近在玩家身边搭建的有屋顶图样内部，否则检查玩家所在格；返回原生住房判定及已查明的缺件。检查可以得到不可入住结果，要求建成可入住屋时必须另行验证 habitable=true。'},
+  buildStructure:{label:'按图样搭建实体方块',operation:'队友走到玩家身边，在玩家当时位置左右 2–5 格内选择有实心地基的起点，优先选择已发现敌怪来向，空间不足会试另一侧。用木材、土块或石块按二维 pattern 每格扣料放置前景实心块。游戏按选址与图样逐格检查实际材质和实体碰撞。连续竖排的实心块阻碍该侧地面怪物的水平移动；飞行、跳过或穿墙的怪物仍可绕过。'},
+};

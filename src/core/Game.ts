@@ -38,7 +38,7 @@ import { openDoor, closeDoor, clearDoorAt, shiftTallGate, shiftTrapdoor, isLocke
   TALL_GATE_HEIGHTS, TALL_GATE_CFH, TALL_GATE_ROW_FY, doorKillCellOpts } from '../world/Door';
 import { DoorOpeningHelper } from '../world/DoorOpeningHelper';   // SW-AS1 2026-09-05 门自动开关全量移植
 import { torchAnchorFrame, torchStillAnchored, torchReanchorFrame, torchStyleOfItemKey, isWaterTorchStyle, biomeTorchPlaceStyle, biomeCampfirePlaceStyle, IS_BIOME_TORCH_STYLE, isUnlitTorch, TORCH_UNLIT_OFFSET } from '../world/Torch';
-import { anchorSpecOf, chooseAnchorFromClick, liquidCellOk, liquidSpecOf, validateAnchors,
+import { anchorSpecOf, chooseAnchorFromClick, hasIndependentTileFrame, liquidCellOk, liquidSpecOf, validateAnchors,
   validateAnchorBand,
   alternateCellFrame, anchorChainOf, chooseAnchorFromClickChain, validateAnchorChainAt, substyleFootprint } from '../world/TileAnchorValidator';
 import type { AnchorRec } from '../world/TileAnchorValidator';
@@ -428,7 +428,7 @@ function popupCoinText(value: number): string {
 }
 import {
   instrumentNotePitch, instrumentUseSound, drumSoundFile, bubbleWandGoreRoll,
-  hiveBeeRoll, fairyBellVariant, chestLockOf,
+  hiveBeeRoll, fairyBellVariant, chestLockOf, isLockedChestFrame,
   guitarChordFile, guitarBadLuckDetune,
   marshmallowProbeTile, marshmallowRoastStep,
 } from '../items/FunItems';
@@ -462,7 +462,7 @@ import {
 import { entityNet, makeNetId, netIdLocal } from '../net/entitySyncHooks';
 import { PlayerHurtFlags } from '../net/protocol';
 import { bindGhostBudgetHost, projPveNumHits } from '../entities/SpectreSoulProj';
-import { BuffType, BUFF_DEFS, wetFromBubbleContact, buffTypeByVanilla, applyRemoteBuffMirror } from '../stats/Buffs';   // ★BJ755-A T1：applyRemoteBuffMirror=msg50 代理镜像
+import { BuffState, BuffType, BUFF_DEFS, wetFromBubbleContact, buffTypeByVanilla, applyRemoteBuffMirror } from '../stats/Buffs';   // ★BJ755-A T1：applyRemoteBuffMirror=msg50 代理镜像
 import { options } from './Options';
 import { cround } from './csCompat';
 import { quickStackToChests, chestsInRangeOf, moveCoinsIntoBank, nearbyBanksInRange,
@@ -599,7 +599,7 @@ import { Minecart, CART_MOUNT_TEXTURES, DEFAULT_CART_TEXTURE, WOOD_CART_MOUNT } 
 import { mountOfItem, isCartMount, DRILL_PICK_POWER, DRILL_PICK_TIME, smoothSlopeAt, shouldTileSurviveAt, canKillTileAt, checkTileBreakabilityAt, inAPlaceWithWind, type KillTileCtx, MOUNT_SETS } from '../entities/Mounts';
 import { MOUNT_DASH6_TYPES } from '../entities/MountCombat';   // R8② dash6 坐骑注入门(DoorOpeningHelper velocity-alone 窗)
 import { getOnTrack, frameTrack, frameTrackArea, placeTrack, trackItemId, TRACK_SHEET } from '../world/MinecartTrack';
-import { canHit, canHitLine, playerCanHitEntity } from '../physics/LineOfSight';
+import { canHit, canHitLine, canHitLinePoint, canHitPoint, playerCanHitEntity } from '../physics/LineOfSight';
 import { FallingBlock, blockBelowMakesSandFall, allowsSandfall } from '../entities/FallingBlock';
 import { DirtBallProj } from '../entities/DirtBallProj';   // SW-K1 2026-09-03：Dirt Rod 弹 17
 import { AshBallProj } from '../entities/AshBallProj';     // FTW 灰烬连锁崩塌弹 40（AshBallFalling）
@@ -3763,6 +3763,11 @@ export function townNpcArrivalGate(worldUpdateRate: number, tickCount: number): 
   return tickCount % interval === Math.min(600, interval - 1);
 }
 
+type CompanionDriver = import('../companion/driver').CompanionDriver;
+type CompanionActor = import('../companion/CompanionActor').CompanionActor;
+type CompanionSave = import('../companion/CompanionActor').CompanionSave;
+interface CompanionMember {id:string; name:string; actor:CompanionActor}
+
 export class Game implements GameHooks {
   /** FlexibleWandCycleOffset（Player.cs:3028 静态；持碎块魔杖族按 ↑/↓ 循环样式，
    *  UpdateControlHolds :28614-28626） */
@@ -3771,6 +3776,105 @@ export class Game implements GameHooks {
   private flexLatchDown = false;
   assets: AssetBundle;
   atlas: SpriteAtlas | null = null;
+  private members?:CompanionMember[];
+  get simulationTick(): number { return this.tickCount; }
+  companionDriver?: CompanionDriver;
+
+  companionMembers():readonly CompanionMember[] {
+    if(!this.companionDriver || !this.world || !this.player)return [];
+    if(this.members)return this.members;
+    const Actor=this.companionDriver.CompanionActor;
+    const primary=new Actor(this);
+    const members:CompanionMember[]=[{id:primary.id??'primary',name:primary.name??'星野',actor:primary}];
+    // Older installed .swmod packages construct a single actor bound directly to
+    // the world header. They can still play and preserve a newer party on disk.
+    const party=primary.save?.party;
+    if(Array.isArray(party?.members)){
+      for(const entry of party.members){
+        if(!entry || typeof entry.id!=='string' || !entry.id || typeof entry.name!=='string' ||
+           !entry.name.trim() || !entry.state || typeof entry.state!=='object' ||
+           members.some(m=>m.id===entry.id))continue;
+        members.push({id:entry.id,name:entry.name,actor:new Actor(this,entry.state,entry.id,entry.name)});
+      }
+    }
+    this.members=members;
+    return members;
+  }
+  get selectedCompanionId():string {
+    const selected=this.world?.companionSave?.party?.selected;
+    return this.companionMembers().find(m=>m.id===selected)?.id??'primary';
+  }
+  get companion():CompanionActor|undefined {
+    const members=this.companionMembers();
+    return members.find(m=>m.id===this.world?.companionSave?.party?.selected)?.actor??members[0]?.actor;
+  }
+  addCompanion(name:string):CompanionMember {
+    const primary=this.companionMembers()[0];
+    if(!primary || !this.companionDriver)throw new Error('请先在世界中启用 AI 队友模组');
+    if(!primary.actor.save)throw new Error('请更新 AI 队友模组后再添加队友');
+    if(this.net?.active)throw new Error('请在单人世界中添加 AI 队友');
+    name=name.trim();
+    if(!name || /[\u0000-\u001f\u007f]/.test(name) || [...name].length>24)throw new Error('请输入 1 至 24 个字符的队友名字');
+    if(this.members!.some(m=>m.name===name))throw new Error('已有同名队友');
+    const party=primary.actor.save.party??={selected:primary.id,members:[]};
+    let id:string;
+    do {id=globalThis.crypto?.randomUUID?.()??'ally-'+Math.random().toString(36).slice(2);} while(this.members!.some(m=>m.id===id));
+    const player=this.player;
+    const state:CompanionSave={x:player.x,y:player.y,wood:0};
+    // Prefer a free standing place near the player. In cramped spaces the
+    // player's own position is a known valid fallback.
+    const store=this.world.store;
+    for(const offset of [-2,2,-4,4,-6,6]){
+      const x=player.x+offset*TILE;
+      if(x<0 || x+player.w>store.w*TILE || solidCollisionBox(store,x,player.y,player.w,player.h) ||
+        !solidCollisionBox(store,x,player.y+player.h,player.w,TILE) ||
+        this.members!.some(({actor})=>Math.abs(actor.body.x-x)<player.w && Math.abs(actor.body.y-player.y)<player.h))continue;
+      state.x=x;
+      break;
+    }
+    const actor=new this.companionDriver.CompanionActor(this,state,id,name);
+    const member={id,name,actor};
+    this.members!.push(member);
+    party.members.push({id,name,state});
+    party.selected=id;
+    actor.active=true;
+    return member;
+  }
+  selectCompanion(id:string):boolean {
+    const members=this.companionMembers();
+    if(!members.some(m=>m.id===id))return false;
+    const party=members[0].actor.save?.party;
+    if(party)party.selected=id;
+    return true;
+  }
+  private tickCompanions():CompanionActor|undefined {
+    if(!this.members || this.net?.active)return;
+    let watched:CompanionActor|undefined;
+    for(const {actor} of this.members){
+      if(!actor.active)continue;
+      actor.tick();
+      this.stepRemoteProxy(actor.body);
+      if(actor.watching)watched=actor;
+    }
+    return watched;
+  }
+  watchCompanion(target:CompanionActor) {
+    if(!this.members?.some(member=>member.actor===target))return;
+    for(const member of this.members)if(member.actor!==target && member.actor.watching)member.actor.watching=false;
+  }
+  private releaseCompanions() {
+    for(const {actor} of this.members??[]){
+      if(actor.flushMemory)actor.flushMemory(); else actor.routes.flush();
+      actor.watching=false;
+      actor.active=false;
+    }
+    this.members=undefined;
+  }
+  detachCompanion(driver: CompanionDriver) {
+    if (this.companionDriver !== driver) return;
+    this.releaseCompanions();
+    this.companionDriver = undefined;
+  }
   world!: World;
   player!: Player;
   camera!: Camera;
@@ -5932,7 +6036,41 @@ export class Game implements GameHooks {
    *  比较取严格小于（:78511 `num < distance`），平距时先扫描的槽胜——本地在前
    *  对齐槽序。傀儡敌怪（访客端）fixedUpdate 早退不跑 AI，不消费本表。 */
   candidatePlayers(): import('../entities/Player').Player[] {
-    return [this.player, ...this.remotePlayerProxies];
+    if(this.net?.active || !this.members)return [this.player,...(this.remotePlayerProxies??[])];
+    return [this.player,...this.livingCompanions()];
+  }
+
+  private livingCompanions():Player[] {
+    if(this.net?.active || !this.members)return [];
+    return this.members.filter(({actor})=>actor.active && actor.body.hp>0).map(({actor})=>actor.body);
+  }
+
+  localLootPlayerAt(x:number,y:number):Player {
+    if(!this.members || this.net?.active)return this.player;
+    let nearest=this.player;
+    let distance=nearest.dead?Infinity:Math.abs(nearest.cx-x)+Math.abs(nearest.cy-y);
+    for(const ally of this.livingCompanions()){
+      const d=Math.abs(ally.cx-x)+Math.abs(ally.cy-y);
+      if(d<distance){nearest=ally;distance=d;}
+    }
+    return nearest;
+  }
+
+  sceneForTarget(target: Player): typeof this.world.scene {
+    return target === this.player ? this.world.scene : this.actorRegion(target);
+  }
+
+  private actorRegion(actor: Player) {
+    return this.companionDriver?.companionRegion(this, actor) ?? scanScene(this.world,actor.cx,actor.cy,0);
+  }
+
+  private naturalSpawnFocus(): Player {
+    if(!this.members || this.net?.active)return this.player;
+    const foci:Player[]=this.player.dead?[]:[this.player];
+    for(const ally of this.livingCompanions()){
+      if(foci.every(p=>Math.abs(p.cx-ally.cx)>84*TILE || Math.abs(p.cy-ally.cy)>52*TILE))foci.push(ally);
+    }
+    return foci[this.tickCount%foci.length]??this.player;
   }
   /** 视口世界像素（Main.sWidth/sHeight 等价）：画布像素÷相机缩放 = 世界坐标宽高。
    *  消费源：Enemy.canAnyPlayerSeeThisTile（NPC.cs:43877-43890）等屏盒求交族 */
@@ -6598,6 +6736,34 @@ export class Game implements GameHooks {
   private entityPlateLatch = new Set<string>();
   /** 传送族引导态（Player.cs:42297-42516）：useTime 倒数到 triggerAt 时触发传送 */
   private recallChannel: { vid: number; kind: RecallKind; triggerAt: number; consume: boolean } | null = null;
+  private companionRecalls?:WeakMap<Player,{slot:number;selected:number;held:number}>;
+  beginCompanionRecall(actor:Player):boolean {
+    if(this.net?.active || actor===this.player || actor.hp<=0 || actor.useTime>0 || this.companionRecalls?.has(actor))return false;
+    const inv=actor.inv,slot=inv.slots.findIndex(s=>s && s.stack>0 && ITEM_DEFS[s.id]?.vid===2350);
+    if(slot<0)return false;
+    const selected=inv.selected,held=slot<10?slot:selected;
+    if(slot!==held)[inv.slots[held],inv.slots[slot]]=[inv.slots[slot],inv.slots[held]];
+    inv.selected=held;
+    (this.companionRecalls??=new WeakMap()).set(actor,{slot,selected,held});
+    actor.useTime=itemCombat(2350)?.useTime??30;actor.itemAnimTicks=actor.useTime;
+    this.sfx.play('drink',1,actor.cx,actor.cy);
+    this.recallSparkleDust(actor,10,true,actor.vx,actor.vy,.2,true);
+    return true;
+  }
+  advanceCompanionRecall(actor:Player):'channel'|'used'|undefined {
+    const c=this.companionRecalls?.get(actor);
+    if(!c)return;
+    const inv=actor.inv;
+    if(this.net?.active || actor.hp<=0 || inv.selected!==c.held || ITEM_DEFS[inv.heldItem()?.id??-1]?.vid!==2350 || actor.useTime<20){
+      this.companionRecalls!.delete(actor);return;
+    }
+    if(actor.useTime>20)return 'channel';
+    this.companionRecalls!.delete(actor);
+    this.fireRecallTeleport({vid:2350,kind:'spawn',triggerAt:20,consume:true},actor);
+    if(c.slot!==c.held)[inv.slots[c.held],inv.slots[c.slot]]=[inv.slots[c.slot],inv.slots[c.held]];
+    inv.selected=c.selected;
+    return 'used';
+  }
 
   /** 传送族引导 tick（★SW-RB10a 2026-09-10 自 updateHeld 内联块抽出=可测;收原版精确
    *  语义,Player.cs:43307/43331/43351/43371/43502 全族同式
@@ -8317,6 +8483,7 @@ export class Game implements GameHooks {
     mysticLogs.worldClear();        // MysticLogFairiesEvent.WorldClear（WorldGen.cs:6958）：仙女事件态复位
     cultistWorldClear();            // CultistRitual.recheck 运行时位复位（delay 走存档）
     this.golfState.worldClear();    // GolfState.WorldClear（GolfState.cs:69-76）：轨迹记录/跟踪态不进存档
+    this.releaseCompanions();
     this.player = new Player(w.spawnX * TILE + 8, (w.spawnY - 3) * TILE, new Inventory()); // 主角 3 格高，抬高出生点
     // ★GB2 预算池真源钉接（Spectre Mask ghostDmg——Projectile.cs:12034/:12038
     //  全部读写 Main.player[Main.myPlayer]，本仓等价 = 本地玩家实例面）
@@ -9112,6 +9279,7 @@ export class Game implements GameHooks {
     //  会二次派发(新增直达路径即翻车);现网唯一入口 mainFlow 已有 running 门,本卫纵深
     if (this.destroyed) return;
     this.destroyed = true;
+    for(const {actor} of this.members??[]){if(actor.flushMemory)actor.flushMemory();else actor.routes.flush();}
     runModOnWorldUnload(this);   // ★mod 系统 onWorldUnload（2026-10-04：拆实例最先调,钩子见完整世界态）
     unbindModTileEntities(this.world.store);   // ★TE 梯队:解绑+清实例桶(跨世界隔离)
     modUiSetInGame(false);   // ★刀1:回菜单沿=宿主让位(menu 态 setState 由 mainFlow 管)
@@ -10617,6 +10785,8 @@ export class Game implements GameHooks {
 
     // ---- 玩家输入 ----
     const inp = this.input;
+    const companion=this.tickCompanions();
+    if(companion)inp.mouseDown=inp.mouseHeld=inp.rightDown=false;
     // ★SW-BJ120 2026-09-19 用户实报「原版点击地图不会打开地图，应正常接收使用武器
     //  等事件」——小地图【点击开全图】面整面摘除（自创面，2026-08-25 只修过重复开图
     //  边沿，面本身无原版锚）。原版定谳（1457；1458 同域零变更）：
@@ -10798,7 +10968,7 @@ export class Game implements GameHooks {
         player.inputLeft = dMove.x < 0;
         player.inputRight = dMove.x > 0;
         player.inputDash = false;
-      } else if (directorInputLocked()) {
+      } else if (directorInputLocked() || (companion?.active && companion.watching && !this.net?.active)) {
         // ★导演模式：cutscene 输入锁（观战同款整帧清零;UI 键不受影响）
         player.inputX = 0;
         player.inputJump = false;
@@ -13062,7 +13232,8 @@ export class Game implements GameHooks {
     //  功能支;本仓 DroneCameraTracker.tryTracking 内现算,Player.ts 零触碰）。
     const droneCam = !player.dead ? this.camera.droneTracker.tryTracking(this.player, player.inv) : null;
     // ★导演模式（2026-10-14）：mod 相机目标优先于观战/无人机/高尔夫（cutscene 终裁定权）
-    const dCam = directorCamTarget();
+    const dCam = directorCamTarget() ?? (companion?.active && companion.watching && !this.net?.active
+      ? { x: companion.body.cx, y: companion.body.cy } : null);
     const camTX = dCam ? dCam.x : (specCam ? specCam.x : (droneCam ? droneCam.x : (golfCam ? golfCam.x : player.cx)));
     const camTY = dCam ? dCam.y : (specCam ? specCam.y : (droneCam ? droneCam.y : (golfCam ? golfCam.y : player.cy)));
     // ★X4 清偿刀D（2026-09-29）：netCameraTarget 写+发送门（原版 UpdateCameraPan
@@ -14200,14 +14371,14 @@ export class Game implements GameHooks {
    *  贤者石 ×0.75（PhilosopherStoneDurationMultiplier :2276）只作用 potion/
    *  restoration/mushroom 三档（每帧档位重设 :25193-25200——eggnog 档不在其中），
    *  不作用已进行的 buff。施加 = AddBuff(21, delay)（max 合并 → buffs.apply） */
-  private applyPotionSickness(vid: number): void {
+  applyPotionSickness(vid: number, recipient: Player = this.player): number {
     // ★BJ738 P08：SetDefaults vid 归一（Item.cs:4195 case 226→type=227——原版一切
     //  消费面见到的都是 227;存量 SW 档 vi_226 残面经此归一到 restoration 档 45s,
     //  与 ApplyPotionDelay `sItem.type == 227` 门同相）
     vid = VANILLA_VID_NORMALIZE[vid] ?? vid;
     let ticks: number;
     const p75 = (t: number) => Math.floor(t * 0.75);
-    const ps = this.player.equipStats.pStone;
+    const ps = recipient.equipStats.pStone;
     if (vid === 3001) {
       ticks = 2400 + Math.floor(Math.random() * 1801);   // Main.rand.Next(2400, 4201)
       if (ps) ticks = p75(ticks);                        // :51094 当次乘区
@@ -14224,7 +14395,7 @@ export class Game implements GameHooks {
     //  :52513 蘑菇 5 臂——ApplyPotionDelay 内;蘑菇另有 ItemCheck_UsePotionStuff
     //  :5516 同拍幂等重入）——吃「无 fed buff 的疗药」把饥饿链（332/333/334）
     //  拉回「稍饿」起点重新计时,而非直接喂饱（The Constant/天顶域）
-    if (vid === 1912 || vid === 5) this.player.buffs.tryToResetHungerToNeutral();
+    if (vid === 1912 || vid === 5) recipient.buffs.tryToResetHungerToNeutral();
     // ★BJ738 改判史（P03,2026-10-31 定谳=真回归）：原版 ApplyPotionDelay 尾
     //  AddBuff(21, potionDelay)（Player.cs:52487-52516）以【tick】入参、全程无整秒
     //  取整——贤者石乘区 (int)(delay×0.75)（:25680-25682）产 2025t/1350t=33.75s/
@@ -14232,7 +14403,8 @@ export class Game implements GameHooks {
     //  恰同值=同值面掩差）。本仓 Buffs.active 存秒（浮点,60Hz dt 递减）→ 直传
     //  ticks/60 保半秒精度;消费面（UI 药水病径向 potionDelayTicks=sec×60 回 tick
     //  域、healBlocked 存在性判定、Math.floor 显示）全兼容浮点秒。
-    this.player.buffs.apply(BuffType.Resistance, ticks / 60);
+    recipient.buffs.apply(BuffType.Resistance, ticks / 60);
+    return ticks;
   }
 
   /** 诡药 3001 随机回复 + i-帧档（Player.cs:51126-51146 ApplyLifeAndOrMana 3001 分支）：
@@ -14240,7 +14412,7 @@ export class Game implements GameHooks {
    *  ≤0.3→120t / ≤0.6→60t → SetImmuneTimeForAllTypes（immune=true + immuneTime +
    *  全部 hurtCooldowns 槽置同值——本仓单 General 槽,折 iframes=max）。
    *  ★掷骰无条件（满血也掷 i-帧）——分支在 statLife 结算之前 */
-  private strangeBrewRoll(): number {
+  private strangeBrewRoll(recipient=this.player): number {
     const heal = 70 + Math.floor(Math.random() * 51);   // Next(70,121)
     const r = Math.random();
     const frames = r <= 0.1 ? 240 : r <= 0.3 ? 120 : r <= 0.6 ? 60 : 0;
@@ -14249,8 +14421,8 @@ export class Game implements GameHooks {
       //   `immune=true; immuneTime=time; for(...) hurtCooldowns[i]=time;`（:38298-38306）
       //   ——旧 Math.max 合并会保住更高的既有帧，原版可直接【缩短】免疫窗；
       //   桶表 setAll 已是无条件满填形。
-      this.player.iframes = frames;
-      this.hurtBuckets?.setAll(frames);
+      recipient.iframes = frames;
+      if(recipient===this.player)this.hurtBuckets?.setAll(frames);
     }
     return heal;
   }
@@ -14606,11 +14778,42 @@ export class Game implements GameHooks {
     this.cb.onInventoryChanged();
   }
 
+  /** QuickBuff's active-buff and item-use gates for a single carried potion. */
+  canConsumeCompanionPotion(actor:Player,itemId:number,keep:number):boolean {
+    if(this.net?.active || actor.dead || actor.hp<=0 || actor.cced || actor.buffs.has(BuffType.Cursed) ||
+      !Number.isSafeInteger(keep) || keep<0 || actor.inv.countOf(itemId)<=keep)return false;
+    const def=ITEM_DEFS[itemId],f=itemFuncOfVid(def?.vid??-1);
+    if(!f?.consumable || f.useStyle!==9 || f.summon || f.shoot || f.createTile!==undefined || f.createWall!==undefined)return false;
+    if(f.potion && f.healLife)return actor.hp<actor.maxHp && !actor.buffs.healBlocked;
+    const vanilla=itemBuffIdOf(def.key,f.buffType),bt=BUFF_BY_VANILLA(vanilla);
+    return bt!==undefined && !BuffState.DEBUFFS.has(bt) && !actor.buffs.has(bt) &&
+      !actor.buffs.immuneVanilla.has(vanilla) && !actor.buffs.immuneMod.has(bt) && actor.buffs.active.size<44;
+  }
+
+  consumeCompanionPotion(actor:Player,itemId:number,keep:number):boolean {
+    if(!this.canConsumeCompanionPotion(actor,itemId,keep))return false;
+    const slot=actor.inv.slots.findIndex(s=>s && s.stack>0 && s.id===itemId);
+    if(slot<0 || this.quickConsume(actor.inv.slots,slot,actor)!==ITEM_DEFS[itemId].vid)return false;
+    this.persistCompanionSupplies(actor);return true;
+  }
+
+  consumeCompanionIronskin(actor:Player):boolean {
+    const potion=VI_ID(292),command=(this.members?.find(m=>m.actor.body===actor)?.actor.save??this.world?.companionSave)?.command;
+    if(!this.canConsumeCompanionPotion(actor,potion,0))return false;
+    const target=command?.item===undefined?undefined:ITEM_BY_KEY[command.item];
+    const keep=this.companionDriver && command && target!==undefined?this.companionDriver.recoveryPotionReserve(actor,potion,{combat:true,
+      order:{itemId:target,quantity:command.quantity-(command.delivery??0)}}):0;
+    return this.consumeCompanionPotion(actor,potion,keep);
+  }
+
+  persistCompanionSupplies(actor:Player) {
+    this.members?.find(m=>m.actor.body===actor)?.actor.syncBag();
+  }
+
   /** 快用一件消耗品（QuickHeal/QuickMana/QuickBuff 共用：音效+药水病分档+
    *  healLife/healMana+buffType+stack--）。slots 可为主背包或 bank4 数组。
    *  返回 vid 供外层音效复用 */
-  private quickConsume(slots: Array<{ id: number; stack: number } | null>, slot: number): number {
-    const p = this.player;
+  private quickConsume(slots: Array<{ id: number; stack: number } | null>, slot: number, p=this.player): number {
     const s = slots[slot];
     const def = s ? ITEM_DEFS[s.id] : null;
     const vid = def ? (def.vid ?? -1) : -1;
@@ -14625,7 +14828,7 @@ export class Game implements GameHooks {
     if (f.healLife) {
       // 诡药 3001：随机 70-120 + i-帧档（ApplyLifeAndOrMana :51126-51146——QuickHeal
       // 同经此链,2026-08-22 补）
-      const heal = vid === 3001 ? this.strangeBrewRoll() : f.healLife;
+      const heal = vid === 3001 ? this.strangeBrewRoll(p) : f.healLife;
       // ★刀5:具名修正槽『Player.ApplyLifeAndOrMana』(治疗量;空槽直通零分配;
       //  值链=后钩吃前钩产物;消费侧钳 ≥0。★红队 R-C-F5:0 值不飘字=原版
       //  Player.cs:52566 num>0 门同相)
@@ -14635,7 +14838,7 @@ export class Game implements GameHooks {
         this.addDamageNumber(p.cx, p.y, healFinal, false, '#40E080');
       }
       runModHealItem(vid, healFinal);   // ★五百四十八:治疗物使用钩(jelly 光环族=GetSource_ItemUse 治疗物交互面)
-      if (f.potion) this.applyPotionSickness(vid);            // :5284-5286
+      if (f.potion) this.applyPotionSickness(vid,p);          // :5284-5286
     }
     if (f.healMana) {
       p.undoSlowMagicUse();   // 1457 ManaV2:喝蓝清 slowMagicUse（QuickMana :52585-52605）
@@ -17489,12 +17692,9 @@ export class Game implements GameHooks {
       if (this.player.baseMaxHp >= 400) {
         this.cb.onToast(Lang.text('Mods.SandboxWorld.Toast.LifeMaxReached'));
       } else {
-        this.player.baseMaxHp += 20;
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
-        this.addDamageNumber(this.player.cx, this.player.y, 20, false, '#40E080');
+        this.applyLifeCrystal(this.player);
         this.player.inv.removeHeld(1);
         this.player.useTime = 30;
-        this.sfx.play('drink');
         this.cb.onInventoryChanged();
       }
       this.player.useTime = Math.max(this.player.useTime, 30);
@@ -26867,7 +27067,200 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
 
   /** bonusWood 掷骰用的手持斧力（KillTile_GetTreeDrops :66306-66307 读最近玩家
    *  选中物品的 axe——单机即本地玩家手持） */
+  private companionChopPower?: number;
+
+  private companionOrbBreaker?: Player;
+
+  /** Player.cs:46052-46074, WorldGen.CheckOrb. Tool and reach belong to the breaker. */
+  hitCompanionOrb(actor: Player, tx: number, ty: number, hammer: number, previous: number): number {
+    const st = this.world.store;
+    const power = itemFuncOfVid(ITEM_DEFS[hammer]?.vid ?? -1)?.hammer ?? 0;
+    if (!power || !actor.inv.countOf(hammer) || this.net?.active || !st.hasTile(tx,ty) ||
+        Math.abs(tx*TILE+8-actor.cx)>64 || Math.abs(ty*TILE+8-actor.cy)>64 ||
+        !canHitLinePoint(st,actor.cx,actor.cy,tx*TILE+8,ty*TILE+8)) return 0;
+    const type=st.get(tx,ty);
+    if (TILE_DEFS[type]?.vanilla?.sheet!==31 || !this.canKillTile(tx,ty)) return 0;
+    const damage=previous+power;
+    if (damage>=100) {
+      this.companionOrbBreaker=actor;
+      try { this.breakTile(tx,ty,true); } finally { this.companionOrbBreaker=undefined; }
+    } else {
+      this.killTileBreakSound(type,tx,ty);
+      this.spawnTileDustAt(tx,ty,true);
+    }
+    return damage;
+  }
+
+  /** Assess an observed face with the same depth, tool and object gates as PickTile. */
+  canCompanionMine(tx:number,ty:number,power:number):boolean {
+    const st=this.world.store;
+    if(this.net?.active || !st.hasTile(tx,ty) || power<=0)return false;
+    const type=st.get(tx,ty);
+    return this.toolMatchesTile(type,'pick') && this.tileHitDamage(tx,ty,type,'pick',power,false)>0;
+  }
+
+  companionOreHitsNeeded(tx:number,ty:number,power:number):number {
+    const st=this.world.store;
+    if(!this.canCompanionMine(tx,ty,power) || !this.canKillTile(tx,ty))return Infinity;
+    return Math.ceil(100/this.tileHitDamage(tx,ty,st.get(tx,ty),'pick',power,false));
+  }
+
+  hitCompanionOre(actor: Player, tx: number, ty: number, power: number, previous: number): number {
+    const store = this.world.store;
+    if (this.net?.active || !store.hasTile(tx,ty) || Math.abs(tx*TILE+8-actor.cx)>64 ||
+        Math.abs(ty*TILE+8-actor.cy)>64) return 0;
+    const type = store.get(tx,ty);
+    if (!this.toolMatchesTile(type,'pick') || !this.canKillTile(tx,ty)) return 0;
+    const sheet=TILE_DEFS[type]?.vanilla?.sheet ?? -1;
+    const added = this.tileHitDamage(tx,ty,type,'pick',power,false);
+    if (added<=0) return 0;
+    const damage = previous+(doesPickTransformOnKill(sheet,previous,added)?0:added);
+    this.sfx.play('dig',0.7,tx*TILE,ty*TILE);
+    if (damage>=100) {
+      const before=this.entities.drops.length;
+      this.breakTile(tx,ty,false,false,true);
+      this.companionDriver?.noteExcavation(actor,this.entities.drops,before,tx,ty);
+    }
+    else this.killTileFailTransform(tx,ty,sheet);
+    return damage;
+  }
+
+  observeCompanionSupplyChests(actor: Player) {
+    return this.net?.active ? [] : this.companionDriver?.observeNaturalChests(this.world, actor) ?? [];
+  }
+
+  takeCompanionChestSupplies(actor: Player, x: number, y: number, wanted: ReadonlyMap<number, number>) {
+    return this.companionDriver?.takeNaturalSupplies(this.world, actor, x, y, wanted, !!this.net?.active, this.openChestRef?.()) ?? {reached:false,taken:[]};
+  }
+
+  /** Ordinary dirt/stone block placement, charged to the traveller. */
+  private companionCanReachPlacement(actor:Player,x:number,y:number) {
+    const st=this.world.store, px=x*TILE+8, py=y*TILE+8;
+    if(canHitPoint(st,actor.cx,actor.cy,px,py))return true;
+    // The exposed near face of a bank extension can be reached from above.
+    // A point ray to its centre alone rounds the corner into the bank tile.
+    const faces=[[Math.sign(actor.cx-px),0],[0,Math.sign(actor.cy-py)]];
+    return faces.some(([dx,dy])=>(dx!==0 || dy!==0) && st.inBounds(x+dx,y+dy) &&
+      !st.isSolid(x+dx,y+dy) && canHitPoint(st,actor.cx,actor.cy,px+dx*(TILE/2+1),py+dy*(TILE/2+1)));
+  }
+
+  companionBuildCellFree(actor:Player,x:number,y:number):boolean {
+    const st=this.world.store;
+    if(this.net?.active || !Number.isInteger(x) || !Number.isInteger(y) || !st.inBounds(x,y) || st.hasTile(x,y))return false;
+    const i=st.idx(x,y);
+    // WorldGen.PlaceTile (:59966) can set a normal block in water. As with
+    // player placement, the liquid stays in the cell until LiquidSim runs.
+    if(st.wire[i] || WALL_HOUSE.has(st.wall[i]) || (st.liquid[i] && st.liquidType[i]!==LIQUID_TYPE.WATER))return false;
+    for(const p of [actor,...this.candidatePlayers(),...(this.entities?.npcs??[]),...(this.entities?.enemies??[])]){
+      if(!p.dead && p.x<(x+1)*TILE && p.x+p.w>x*TILE && p.y<(y+1)*TILE && p.y+p.h>y*TILE)return false;
+    }
+    return true;
+  }
+
+  /** WorldGen.PlaceTile (:59966). Use the item's registered tile and an inventory debit. */
+  placeCompanionBlock(actor:Player,x:number,y:number,item:number):boolean {
+    const st=this.world.store,sheet=vanillaItemCreateTile(ITEM_DEFS[item]?.vid??-1);
+    const tile=TILE_INTERNAL_BY_SHEET.get(sheet);
+    if(tile===undefined || !TILE_DEFS[tile]?.solid || TILE_DEFS[tile].framed || TILE_DEFS[tile].platform ||
+      Math.abs(x*TILE+8-actor.cx)>64 || Math.abs(y*TILE+8-actor.cy)>64 ||
+      !this.companionBuildCellFree(actor,x,y) || !this.companionCanReachPlacement(actor,x,y) ||
+      !actor.inv.countOf(item) || !this.hasSupport(x,y,1,1,false,false,sheet))return false;
+    this.placeObjectCells([{x,y,type:tile,fx:0,fy:0}],x,y);
+    if(!st.hasTile(x,y) || st.get(x,y)!==tile || !actor.inv.remove(item,1))return false;
+    this.persistCompanionSupplies(actor);return true;
+  }
+
+  placeCompanionFooting(actor:Player,x:number,y:number):boolean {
+    for(const vid of [2,3,172,192]) {
+      if(vid===192 && actor.inv.countOf(VI_ID(94)))continue;
+      if(actor.inv.countOf(VI_ID(vid)) && this.placeCompanionBlock(actor,x,y,VI_ID(vid)))return true;
+    }
+    return false;
+  }
+
+  canPlaceCompanionPlatform(actor:Player,x:number,y:number):boolean {
+    const st=this.world.store;
+    if(this.net?.active || !st.inBounds(x,y) || st.hasTile(x,y) || Math.abs(x*TILE+8-actor.cx)>64 ||
+        Math.abs(y*TILE+8-actor.cy)>64) return false;
+    const i=st.idx(x,y);
+    return !st.liquid[i] && !st.wire[i] && !WALL_HOUSE.has(st.wall[i]) &&
+      this.companionCanReachPlacement(actor,x,y) && this.hasSupport(x,y,1,1,false,false,19);
+  }
+
+  placeCompanionPlatform(actor:Player,x:number,y:number):boolean {
+    const item=VI_ID(94);
+    if(!this.canPlaceCompanionPlatform(actor,x,y) || !actor.inv.countOf(item)) return false;
+    this.placeObjectCells([{x,y,type:T.PLATFORM,fx:0,fy:0}],x,y);
+    if(!this.world.store.isPlatform(x,y) || !actor.inv.remove(item,1))return false;
+    this.persistCompanionSupplies(actor);return true;
+  }
+
+  /** WorldGen.PlaceTile case 4. Both the reach and the item belong to the companion. */
+  placeCompanionTorch(actor: Player, item: number, x: number, y: number): boolean {
+    const st=this.world.store, def=ITEM_DEFS[item];
+    if(this.net?.active || !def || vanillaItemCreateTile(def.vid??-1)!==4 || !st.inBounds(x,y))return false;
+    const occupied=st.hasTile(x,y), tile=st.get(x,y);
+    if(occupied && (tile===T.TORCH || !placeObstructionClearable(tile,TILE_DEFS[tile]?.vanilla?.sheet??-1)))return false;
+    const px=x*TILE+8, py=y*TILE+8;
+    if(Math.abs(px-actor.cx)>64 || Math.abs(py-actor.cy)>64)return false;
+    const frame=torchAnchorFrame(st,x,y), fy=torchStyleOfItemKey(def.key)*22;
+    if(frame<0 || (st.liquid[st.idx(x,y)] && !isWaterTorchStyle(fy)) ||
+       !canHitPoint(st,actor.cx,actor.cy,px,py) || !actor.inv.countOf(item))return false;
+    if(occupied){
+      this.breakTile(x,y,false);
+      if(st.hasTile(x,y))return false;
+    }
+    st.setTile(x,y,T.TORCH,frame,fy);
+    if(st.get(x,y)!==T.TORCH || !actor.inv.remove(item,1))return false;
+    this.recLog('tile',{x,y,from:0,to:TILE_DEFS[T.TORCH].key,cause:'companion-torch'});
+    this.playSfx('place',1,px,py);
+    return true;
+  }
+
+  placeCompanionStation(actor: Player, item: number, sheet: number): boolean {
+    const def = ITEM_DEFS[item];
+    const tile = TILE_INTERNAL_BY_SHEET.get(sheet);
+    if (this.net?.active || !def || tile===undefined || actor.inv.countOf(item)<1 ||
+        vanillaItemCreateTile(def.vid ?? -1)!==sheet) return false;
+    const st=this.world.store, style=def.placeStyle ?? 0, spec=anchorSpecOf(sheet,style);
+    if (!spec) return false;
+    const site=this.companionDriver?.findStationSite(st,actor,sheet,style,6);
+    if (!site?.inReach) return false;
+    const {x,y}=site.origin;
+    const cells=[];
+    for(let dx=0;dx<spec.w;dx++) for(let dy=0;dy<spec.h;dy++) {
+      if (st.hasTile(x+dx,y+dy) && !this.canKillTile(x+dx,y+dy)) return false;
+      const [fx,fy]=framedCellFrame(sheet,spec.w,style,dx,dy);
+      cells.push({x:x+dx,y:y+dy,type:tile,fx,fy});
+    }
+    this.placeObjectCells(cells,x,y);
+    if (!cells.every(c=>st.hasTile(c.x,c.y)&&st.get(c.x,c.y)===tile)) return false;
+    if(!actor.inv.remove(item,1))return false;
+    if(BASIC_CHEST_SHEETS.has(sheet)){
+      this.world.chests.push({x,y,items:Array(CHEST_MAX_ITEMS).fill(null),companionStorage:true});
+    }
+    return true;
+  }
+
+  hitCompanionTree(actor: Player, tx: number, ty: number, power: number, previous: number): number {
+    const store = this.world.store;
+    if (this.net?.active || !store.hasTile(tx, ty) || Math.abs(tx * TILE + 8 - actor.cx) > 48
+        || Math.abs(ty * TILE + 8 - actor.cy) > 64) return 0;
+    const type = store.get(tx, ty);
+    if (TILE_DEFS[type]?.vanilla?.sheet !== 5 || !this.canKillTile(tx, ty)) return 0;
+    const damage = previous + this.tileHitDamage(tx, ty, type, 'axe', power);
+    this.sfx.play('chop', 0.7, tx * TILE, ty * TILE);
+    if (damage >= 100) {
+      this.companionChopPower = power;
+      const first=this.entities.drops.length;
+      try { this.breakTile(tx, ty); } finally { this.companionChopPower = undefined; }
+      this.companionDriver?.noteExcavation(actor,this.entities.drops,first,tx,ty);
+    }
+    return damage;
+  }
+
   private heldAxePower(): number {
+    if (this.companionChopPower !== undefined) return this.companionChopPower;
     const s = (this.player as Player | undefined)?.inv?.heldItem?.();
     if (!s) return 0;
     // itemFuncTool 的 axePower 是运行时附加字段（双工具副力，类型上未声明）
@@ -27002,8 +27395,9 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       if (isDemonHeart ? !anyAlive(266) : !anyAlive(13)) {
         // 第 3 颗暗影珠/猩红之心破坏召唤：生成瞬间无声（WorldGen CheckOrb 链
         // 无 PlaySound；Roar 只在蠕虫食物/血腥脊椎物品 :43112/:43199）
-        this.summonBoss(isDemonHeart ? 'brain_of_cthulhu' : 'eater_of_worlds_head', { roar: false });
-        this.world.shadowOrbCount = 0;
+        const key=isDemonHeart ? 'brain_of_cthulhu' : 'eater_of_worlds_head';
+        const actor=this.companionOrbBreaker;
+        if (this.summonBoss(key, actor ? {roar:false,onPlayer:true,target:actor} : {roar:false})) this.world.shadowOrbCount = 0;
       }
     } else {
       this.newText(Lang.misc(this.world.shadowOrbCount === 2 ? 11 : 10), 120, 90, 160);
@@ -31897,27 +32291,54 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     }
   }
 
+  /** Player.cs:29358 — both the placed and carried form grant one permanent heart. */
+  private applyLifeCrystal(actor:Player) {
+    actor.baseMaxHp += 20;
+    actor.hp = Math.min(actor.maxHp, actor.hp + 20);
+    this.addDamageNumber(actor.cx,actor.y,20,false,'#40E080');
+    this.sfx.play('drink');
+  }
+
+  useCompanionCarriedLifeCrystal(actor:Player):boolean {
+    if(this.net?.active || actor.hp<=0 || actor.baseMaxHp>=400 || actor.useTime>0)return false;
+    const slot=actor.inv.slots.findIndex(s=>s && ITEM_DEFS[s.id]?.vid===29 && !s.favorited);
+    if(slot<0 || !actor.inv.removeAt(slot,1))return false;
+    this.applyLifeCrystal(actor);
+    actor.useTime=30;
+    return true;
+  }
+
   /** 放置态生命水晶使用(Player.cs:29358:statLifeMax≥400 拒绝,+20 上限+回复,消耗) */
-  private usePlacedLifeCrystal(tx: number, ty: number): void {
+  useCompanionLifeCrystal(actor:Player,x:number,y:number):boolean {
+    const st=this.world.store;
+    if(this.net?.active || actor.baseMaxHp>=400 || !st.inBounds(x,y) || !st.hasTile(x,y) ||
+      TILE_DEFS[st.get(x,y)]?.vanilla?.sheet!==12 || Math.abs(actor.cx-x*TILE-8)>64 ||
+      Math.abs(actor.cy-y*TILE-8)>64 || !canHitPoint(st,actor.cx,actor.cy,x*TILE+8,y*TILE+8))return false;
+    const i=st.idx(x,y),left=x-Math.floor(st.frameX[i]%36/18),top=y-Math.floor(st.frameY[i]%36/18);
+    for(let dx=0;dx<2;dx++)for(let dy=0;dy<2;dy++){
+      const tx=left+dx,ty=top+dy,k=st.idx(tx,ty);
+      if(!st.hasTile(tx,ty) || TILE_DEFS[st.get(tx,ty)]?.vanilla?.sheet!==12 ||
+        st.frameX[k]%36!==dx*18 || st.frameY[k]%36!==dy*18 || st.wire[k] || st.paint[k] || WALL_HOUSE.has(st.wall[k]))return false;
+    }
+    this.usePlacedLifeCrystal(left,top,actor);
+    return true;
+  }
+
+  private usePlacedLifeCrystal(tx: number, ty: number,actor:Player=this.player): void {
     const st = this.world.store;
-    const def = TILE_DEFS[st.get(tx, ty)];
-    if (this.player.baseMaxHp >= 400) {
-      this.cb.onToast(Lang.text('Mods.SandboxWorld.Toast.LifeMaxReached'));
-      this.input.rightDown = false;
+    const type=st.get(tx,ty);
+    if (actor.baseMaxHp >= 400) {
+      if(actor===this.player){this.cb.onToast(Lang.text('Mods.SandboxWorld.Toast.LifeMaxReached'));this.input.rightDown=false;}
       return;
     }
-    this.player.baseMaxHp += 20;
-    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
-    this.addDamageNumber(this.player.cx, this.player.y, 20, false, '#40E080');
+    this.applyLifeCrystal(actor);
     // 消耗放置物(2×2)
     for (let dx = 0; dx < 2; dx++) {
       for (let dy = 0; dy < 2; dy++) {
-        if (st.get(tx + dx, ty + dy) === TILE_BY_KEY['crystal_heart']) st.setTile(tx + dx, ty + dy, 0);
+        if (st.get(tx + dx, ty + dy) === type) st.setTile(tx + dx, ty + dy, 0);
       }
     }
-    this.sfx.play('drink');
-    this.input.rightDown = false;
-    void def;
+    if(actor===this.player)this.input.rightDown=false;
   }
 
   /** 开宝箱统一入口:锁定箱(原版 Chest.locked)需金钥匙,首次开启消耗 */
@@ -32000,10 +32421,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       const fx = st.frameX[st.idx(cxy0.x, cxy0.y)];
       const style = Math.floor(fx / 36);
       // 样式锁定集（Chest.IsLocked :288-295）——地狱暗影箱(style 4)无数据旗标也走锁
-      const styleLocked = sheet === 21
-        ? (fx >= 72 && fx <= 106) || (fx >= 144 && fx <= 178) || (fx >= 828 && fx <= 1006)
-          || (fx >= 1296 && fx <= 1330) || (fx >= 1368 && fx <= 1402) || (fx >= 1440 && fx <= 1474)
-        : sheet === 467 && style === 13;
+      const styleLocked = isLockedChestFrame(sheet, fx);
       // ★一百一十六刀:mod 功能箱锁面(MOD_CHEST_TILES+chest.locked→mod 解锁条件链;
       //  未注册条件=自由开;拒开=静默+不消费右键=登记,原版无 mod 箱 toast 面)
       if (chest.locked && MOD_CHEST_TILES.has(st.get(cxy0.x, cxy0.y))) {
@@ -32133,6 +32551,8 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       this.input.rightDown = false;
       return;
     }
+    delete (chest as ChestData).naturalSupply;
+    delete (chest as ChestData).companionStorage;
     this.openChest?.(chest as never);
     this.sfx.play(curC ? 'menuTick' : 'menuOpen', 1); // Sound 12（:33508）/ Sound 10（:33504）
     // ★SW-FX42 开箱公告（msg33,C→S——原版 Player.OpenChest 尾 SendData(33) 链）：
@@ -35077,15 +35497,20 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
    *  倾倒支（:45811-45888）：≥200 或 active 实心非 solidTop（546 例外）拒绝（:45813）；
    *    空格或同类才倒（:45819/:45839/:45859/:45877）；无底族不换桶；
    *    5364 = 倒微光 255 不消耗,无额外交互（实体转化走液体侧 ShimmerCheck） */
-  private useBucket(bucketVid: number, tx: number, ty: number): void {
+  private useBucket(bucketVid: number, tx: number, ty: number, companion?: Player): boolean {
     const st = this.world.store;
-    if (!st.inBounds(tx, ty)) return;
+    if (!st.inBounds(tx, ty)) return false;
     // 射程门（:45706 IsInTileInteractionRange Simple 档 + tileBoost）：无底桶/海绵族
     // tileBoost+=2（Item.cs:28052/:39452/:39648/:42042/:42053/:42534）、5304 +=3（:42062）
     const tb = bucketVid === 5304 ? 3
       : (bucketVid === 3031 || bucketVid === 3032 || bucketVid === 4820
         || bucketVid === 4872 || bucketVid === 5302 || bucketVid === 5303 || bucketVid === 5364) ? 2 : 0;
-    if (!this.inTileRange(tx, ty, tb)) return;
+    if (companion) {
+      if (this.net?.active || companion.dead || (bucketVid !== 205 && bucketVid !== 206 && bucketVid !== 207) ||
+          tx < Math.floor(companion.x/TILE)-5 || tx > Math.ceil((companion.x+companion.w)/TILE)+4 ||
+          ty < Math.floor(companion.y/TILE)-3 || ty > Math.ceil((companion.y+companion.h)/TILE)+2 ||
+          !this.companionDriver?.liquidInSight(st,companion.cx,companion.cy,tx,ty)) return false;
+    } else if (!this.inTileRange(tx, ty, tb)) return false;
     const i = st.idx(tx, ty);
     // 原版 liquidType()==0 ≡ 水（LiquidID.cs:5）；本仓 +1 编码下 0 视同水
     const tHere = st.liquidType[i] || LIQUID_TYPE.WATER;
@@ -35104,13 +35529,28 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     const solidBlocked = st.isActive(tx, ty) && !!td && !!td.solid && !td.platform
       && td.vanilla?.sheet !== 546;
     const op = Game.bucketUse(bucketVid, st.liquid[i], tHere, sum3x3, solidBlocked);
-    if (op.kind === 'none') return;
+    if (op.kind === 'none') return false;
+    if (companion) {
+      // A full bag must still accept the result when the last bucket vacates its slot.
+      // Failed insertion of one item leaves the bag untouched, so undo the debit before moving liquid.
+      const inv=companion.inv, from=VI_ID(bucketVid);
+      const slot=inv.slots.findIndex(s=>s?.id===from && s.stack>0);
+      if (slot<0 || op.swapTo===undefined) return false;
+      const original={...inv.slots[slot]!};
+      inv.removeAt(slot);
+      if (inv.add(VI_ID(op.swapTo),1)!==0) { inv.slots[slot]=original; return false; }
+    }
     if (op.kind === 'pour') {
       st.setLiquid(tx, ty, 255, op.liquidType!);            // :45823/:45843/:45863/:45881
     } else {
       Game.bucketScoopDrain(st, tx, ty, tHere);             // :45762-45809
     }
     this.sfx.play('splash', 1, tx * TILE + 8, ty * TILE + 8); // SoundID 19（:45760/:45821/:45841/:45861/:45879）
+    if (companion) {
+      companion.facing=tx*TILE+8<companion.cx ? -1 : 1;
+      companion.useTime=op.useTime;
+      return true;
+    }
     if (op.swapTo !== undefined) {
       // 原版 sItem.stack-- + PutItemInInventoryFromItemUsage（:42465-42479）：手中原格
       // 替换（不跳格）。★SW-AZ1：光标持物伪选中（selectedItem==58）时替换落在镜像上
@@ -35130,6 +35570,11 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     // Item.cs 桶族 SetDefaults）——旧成功路径无动画
     this.useSwing(ITEM_DEFS[ITEM_BY_KEY[VI(bucketVid)]] ?? null);
     this.player.useTime = op.useTime;                       // ApplyItemTime（:45761/:45830 族）
+    return true;
+  }
+
+  useCompanionBucket(actor: Player, bucketVid: number, tx: number, ty: number): boolean {
+    return this.useBucket(bucketVid,tx,ty,actor);
   }
 
   /** 桶/海绵族决策纯函数（Player.cs:45719-45888）——输入目标格状态,输出动作。
@@ -35506,7 +35951,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     this.startCameraTransitionForPlayerTeleport(oldX, oldY);   // ★BJ103-A1b 相机过渡（UnityTeleport style3,近滑行/远黑幕）
   }
 
-  private fireRecallTeleport(c: { vid: number; kind: RecallKind; triggerAt: number; consume: boolean }): void {    const p = this.player;
+  private fireRecallTeleport(c: { vid: number; kind: RecallKind; triggerAt: number; consume: boolean },p=this.player): void {
     const st = this.world.store;
     let dest: { x: number; y: number } | null = null;
     let conchFailBoth = false;   // ★SW-BJ43：海螺双洋全败 → velocity=(0,0.001f)（Player.cs:56824）
@@ -35515,7 +35960,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       //  :43459 → Player.Spawn 三分支全流程——床复验+世界点扫位链+全堵兜底,与 respawnPlayer
       //  同源消费）。此前直吃 world.spawnX（respawnPlayer 旧式）无复验无扫位,出生区被埋时
       //  召回嵌墙
-      const [px, py] = this.spawnPlacementCoords(p);
+      const [px, py] = this.spawnPlacementCoords(p,p!==this.player);
       dest = { x: px, y: py };
     } else if (c.kind === 'ocean') {
       // ★IIIII228 Player.MagicConch（Player.cs:56760-56830）双尝试 1:1：
@@ -35599,7 +36044,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     //  ocean/hell/spawn 不收钩爪/不解观战/不重置 fallStartY=传送前累计落差在落点
     //  照算摔伤（摔落 30 格用海螺,落点只降 5 格仍按 30 格结伤=击穿）。
     p.removeAllGrapplingHooks();                     // RemoveAllGrapplingHooks Style!=10（:37704-37707）
-    this.setSpectating(-1);                          // SetOrRequestSpectating(-1)（:37719）
+    if(p===this.player)this.setSpectating(-1);         // SetOrRequestSpectating(-1)（:37719）
     const keepIframes = p.iframes;                     // 回忆/回归药水保留无敌帧（2350 :42449-42451 / 4870 :37786-37793 immune 存取回存,★SW-BJ57 补 4870）
     // ★BJ738 P01（2026-10-31,issue #28）：回归药水双锚之「回程点」——原版
     //  DoPotionOfReturnTeleportationAndSetTheComebackPoint :37785 在 Spawn【前】
@@ -35618,7 +36063,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       p.potionOfReturnHomePosition = { x: p.x + p.w / 2, y: p.y + p.h };
     }
     p.fallStartY = null;      // fallStart 重置（Teleport :37730；Spawn ResetFallDamage :37906）
-    this.migrateMinecartOnTeleport();   // ★BJ713-A:骑矿车随迁（vanilla 传送不卸 mount,见该函数头注）
+    if(p===this.player)this.migrateMinecartOnTeleport();   // ★BJ713-A:骑矿车随迁（vanilla 传送不卸 mount,见该函数头注）
     // ★G36-A D4：vanity 全 kind（:37708/:37840）;shimmer 仅 Teleport 面（:37709）
     if (c.kind !== 'spawn') p.teleportHeadReset?.();   // ★G39-A（g36a D-⑨）：Teleport 头段双字段（spawn-kind 走 Spawn :37840 无此段——同 D4 分流）
     p.stopVanityActions?.();
@@ -35634,7 +36079,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     //  lavaMax+cartLavaMaxBonus。respawn face 死亡已卸=equip 面单读;Teleport 面
     //  无 Spawn 复位段=同 lavaOpacity 不写。
     if (c.kind === 'spawn') p.lavaImmuneTicks = p.equipStats.lavaMax + p.cartLavaMaxBonus;
-    this.player.updateUnbreakableWallScan(this.world, true);   // ★SW-RB10a：DoUnbreakableWallScan（Teleport :37733）落点即扫
+    p.updateUnbreakableWallScan(this.world, true);   // ★SW-RB10a：DoUnbreakableWallScan（Teleport :37733）落点即扫
     if (c.kind === 'random') this.teleportStyle2Dust(p.x, p.y);   // Exit 尘（:37752 TeleportEffect Exit）
     else if (c.kind === 'ocean') this.conchWaterDust(p.x, p.y, true);   // Exit（:37752）
     else if (c.kind === 'hell') this.conchWaterDust(p.x, p.y, false);   // Exit
@@ -35643,8 +36088,10 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
       this.recallSparkleDust(p, 70, true, 0, 0, 0, true);           // 传送后 70 青（:43455-43458/:43493-43496,Speed=0 仍 ×0.5）
     else this.recallSparkleDust(p, 70, false, 0, 0, 0, false);      // 魔镜族传送后 70 白（:43325-43328,Speed=0 全内速）
     if (c.consume) p.inv.removeHeld(1);
-    this.startCameraTransitionForPlayerTeleport(tpOldX, tpOldY);   // ★BJ103-A1b 相机过渡（Teleport :37747,delay=0 全 recall style）
-    this.cb.onInventoryChanged?.();
+    if(p===this.player){
+      this.startCameraTransitionForPlayerTeleport(tpOldX, tpOldY);   // ★BJ103-A1b 相机过渡（Teleport :37747,delay=0 全 recall style）
+      this.cb.onInventoryChanged?.();
+    }
   }
 
   // ================= ★BJ738 P01（2026-10-31,issue #28）回归药水 4870 返程门 =================
@@ -39178,7 +39625,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
   private processSpawnRules(p: Player, rules: readonly ModSpawnRule[]): boolean {
     if (rules.length === 0) return false;
     const zoneNow = ((): string | null => {
-      const sc = this.scene;
+      const sc = p === this.player ? this.scene : this.actorRegion(p);
       if (!sc) return null;
       if (sc.zoneSnow) return 'snow';
       if (sc.zoneJungle) return 'jungle';
@@ -39244,7 +39691,9 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
    *  消费：trySpawnEnemy 帽门（TrySpawnAnNPC L23）+ slimeRainSpawns 15 帽/密度比
    *  （NPC.cs:5909/:5914） */
   private nearbyActiveNpcSlots(): number {
-    const p = this.player;
+    return this.npcSlotsNear(this.player);
+  }
+  private npcSlotsNear(p: Player): number {
     const npcSlotsInActiveRange = (en: Enemy): number => {
       const t = en.vanillaId;
       if (t === 25 || t === 30 || t === 33) return 0;            // :78711
@@ -39289,8 +39738,10 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     // 联机模式：刷怪归房主权威（房主跑完整模拟，快照广播给访客；访客不本地刷怪）
     if (this.net && !this.net.policy.isHost) return;
     const w = this.world;
-    const p = this.player;
+    const p = this.naturalSpawnFocus();
     if (p.dead) return;
+    const withCompanion = p !== this.player;
+    const scene = withCompanion ? this.actorRegion(p) : this.scene;
     // ★BJ749-①（issue#38 生成域 1）：摘「任意 Boss 存活整体停刷」自造门——原版
     //  SpawnNPC（NPC.cs:290-302）对 255 玩家逐个只按 CanSpawnEnemiesNear 拦截，
     //  【无 boss 门】：克眼之夜照刷僵尸/恶魔眼、世吞战照刷腐化怪（Boss 战难度核心）。
@@ -39461,10 +39912,10 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     // 双地牢越界（NPC.cs:313 = dualDungeonsSeed && insideUnbreakableWalls && 档位比较）：
     // 扫描态由 Player.updateUnbreakableWallScan 维护（内部 20t 冷却幂等）；
     // DangerousDungeonCurse.cs 双表 1:1——needs=所在区档 / can=进度可安全档
-    this.player.updateUnbreakableWallScan(w);
-    const ddNeeds = this.scene?.zoneTemple ? 5 : this.scene?.zoneHallow ? 4
-      : this.scene?.zoneDungeon ? 3 : this.scene?.zoneJungle ? 2
-        : (this.scene?.zoneCrimson || this.scene?.zoneCorrupt) ? 1 : 0;
+    p.updateUnbreakableWallScan(w);
+    const ddNeeds = scene?.zoneTemple ? 5 : scene?.zoneHallow ? 4
+      : scene?.zoneDungeon ? 3 : scene?.zoneJungle ? 2
+        : (scene?.zoneCrimson || scene?.zoneCorrupt) ? 1 : 0;
     const ddCan = (w.flags['downed_134'] || w.flags['downed_125'] || w.flags['downed_127']
       || w.flags['downed_657']) ? 5
       : (w.flags.downedSkeletron || w.flags['downed_35'] || w.flags.hardMode) ? 4
@@ -39480,21 +39931,21 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     // ★IIIII228 offensiveToTim（NPC.cs:419）：胸甲（GetEffectiveArmor(1)）∈
     //  {4256 琥珀长袍, 1282..1287 彩色长袍} && 头盔(0) != 238 法师帽——"对 Tim 敌对"
     //  着装语义；消费 = Tim 45 的 1/50 加掷臂（NPC.cs:5022 remix 或支同支）
-    const timHeadV = ITEM_DEFS[this.player.inv.getEffectiveArmor(0)?.id ?? -1]?.vid ?? -1;
-    const timChestV = ITEM_DEFS[this.player.inv.getEffectiveArmor(1)?.id ?? -1]?.vid ?? -1;
+    const timHeadV = ITEM_DEFS[p.inv.getEffectiveArmor(0)?.id ?? -1]?.vid ?? -1;
+    const timChestV = ITEM_DEFS[p.inv.getEffectiveArmor(1)?.id ?? -1]?.vid ?? -1;
     const offensiveToTim = (timChestV === 4256 || (timChestV >= 1282 && timChestV <= 1287))
       && timHeadV !== 238;
-    this.vanillaSpawner.setPlayerFlags(!!this.scene?.zoneDungeon,
+    this.vanillaSpawner.setPlayerFlags(!!scene?.zoneDungeon,
       !!(w.flags.downedSkeletron || w.flags['downed_35']),
-      invaders, activeIds, moonCtx, lunar, this.player.maxHp, this.player.luck,
+      invaders, activeIds, moonCtx, lunar, p.maxHp, p.luck,
       // ★SW-RB10a：tresspassingDualDungeon 头位 = Main.dualDungeonsSeed（NPC.cs:401-403
       //  dualDungeonsSpawnRules）——旧刀挂 everything（getfixedboi 无 dualDungeons 依赖,
       //  WorldSeedOption_Everything.Dependencies 七件套）= ddual 世界此链恒 false。
-      !!w.seedFlags?.dualDungeons && this.player.insideUnbreakableWalls && ddCan < ddNeeds,
+      !!w.seedFlags?.dualDungeons && p.insideUnbreakableWalls && ddCan < ddNeeds,
       partyIsUp(this.partyState),
       this.npcAnyDanger(),
-      palA >= 0 && this.player.inv.countOf(palA) > 0,
-      palB >= 0 && this.player.inv.countOf(palB) > 0,
+      palA >= 0 && p.inv.countOf(palA) > 0,
+      palB >= 0 && p.inv.countOf(palB) > 0,
       offensiveToTim);
     this.vanillaSpawner.starfallBoost = this.starfallBoost;   // 流星夜附魔夜爬虫支（NPC.cs:2316）
     // AFK 计数注入（终零波 接线）：SetSpawnFlags :412 `noGroundWorms =
@@ -39509,7 +39960,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     this.vanillaSpawner.setWeather(
       w.weather.cloudAlpha,
       w.weather.sandstorm.happening,
-      !!this.scene?.zoneSandstorm,
+      !!scene?.zoneSandstorm,
     );
     // 狙击镜扩圈（GetSpawnArea :846-862）：手持 1254/1299 或装备 1299 → num3 档
     {
@@ -39529,7 +39980,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     //  帽门与史莱姆雨门（SlimeRainSpawns NPC.cs:5909/:5914 读同一
     //  player.nearbyActiveNPCs >15/比值）共用同帧快照；旧史莱姆雨门喂全世界敌怪
     //  slots 求和 = 远处怪群压制本玩家头顶的史莱姆雨（原版只看盒内）
-    const nearby = this.nearbyActiveNpcSlots();
+    const nearby = withCompanion ? this.npcSlotsNear(p) : this.nearbyActiveNpcSlots();
     // ★BJ749-③（issue#38 生成域 3）：NPC.sHeight = 1200 常量（NPC.cs:6793
     //  `public static int sHeight => 1200`）——GetSpawnRate 深度分带
     //  （rockLayer×16+sHeight / worldSurface×16+sHeight，NPC.cs:489/:511）不随
@@ -39538,7 +39989,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     // 联机远端玩家注入（原版 CheckNotSpawningOnScreen L5344-5366 遍历全部玩家扩展屏）
     VanillaSpawner.remotePlayers = this.net?.active
       ? [...this.net.players.values()].filter((q) => q.active).map((q) => ({ x: q.x + 10, y: q.y + 21 }))
-      : [];
+      : this.members ? this.candidatePlayers().filter(other=>other!==p && !other.dead).map(other=>({x:other.cx,y:other.cy})) : [];
     // townNPCs（Player.townNPCs = SceneMetrics.TownNPCCount，Player.cs:16808）：
     // spawnFriendly 掷骰的门(NPC.cs:711-832)。岛/荒野无 NPC → 0 → 永不出小动物。
     // ★BJ749-②（issue#38 生成域 2）：计数框对齐 SceneMetrics.cs:18
@@ -39563,20 +40014,20 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     const { spawnRate, maxSpawns } = this.vanillaSpawner.getSpawnRateNamed({
       playerYpx: p.y,                     // ★G41-A：深度带全读 position.Y（顶边）
       nearbySlots: nearby,
-      waterCandle: this.heldWaterCandle || this.waterCandleNear,
+      waterCandle: withCompanion ? scene.waterCandle || ITEM_DEFS[p.inv.heldItem()?.id ?? -1]?.vid === 148 : this.heldWaterCandle || this.waterCandleNear,
       sHeightPx,
       playerXpx: p.cx,
-      peaceCandle: this.peaceCandleNear,
-      sunflower: p.buffs.has(BuffType.Sunflower),
+      peaceCandle: withCompanion ? !!scene.peaceCandle : this.peaceCandleNear,
+      sunflower: withCompanion ? scene.hasSunflower : p.buffs.has(BuffType.Sunflower),
       calmed: p.buffs.has(BuffType.Calming),
       battle: p.buffs.has(BuffType.Battle),
       townNPCs,
       dayTime: w.clock.isDay,
-      zoneEvil: !!this.scene?.zoneCorrupt || !!this.scene?.zoneCrimson,
+      zoneEvil: !!scene?.zoneCorrupt || !!scene?.zoneCrimson,
       bloodMoon: !!w.clock.bloodMoon,
       invisibility: p.buffs.has(BuffType.Invisibility),              // 1457 NPC.cs:703-710
       anglerSetSpawnReduction: p.equipStats.anglerSetSpawnReduction, // 1457 NPC.cs:718-721
-      zoneShadowCandle: this.scene?.zoneShadowCandle ?? false,       // 1457 NPC.cs:400/:420-425
+      zoneShadowCandle: scene?.zoneShadowCandle ?? false,       // 1457 NPC.cs:400/:420-425
       centerYpx: p.cy,   // ★G41-A（bj749a D-2）: :802 deep 门读 Center.Y（深度带用顶边 p.y）
     });
     if (nearby >= maxSpawns) return;
@@ -41428,7 +41879,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
   // ================= 住房查询/分配（PerformHousingCheck/TryMovingNPC Main.cs:44602-44620 + moveRoom :4791-4804） =================
 
   /** 占用表（入驻轮同口径：已安家 NPC 的 home） */
-  private housingOccupied(): Array<{ x: number; y: number; npcId?: number }> {
+  housingOccupied(): Array<{ x: number; y: number; npcId?: number }> {
     return (this.entities.npcs.filter((n) => n instanceof TownNPC && !n.dead && n.home) as TownNPC[])
       .map((n) => ({ x: n.home!.x, y: n.home!.y, npcId: n.vanillaId }));
   }
@@ -44942,6 +45393,8 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     endpoints?: ReadonlyMap<ChestData, readonly [number, number]>): void {
     const p = this.player;
     for (const ch of res.touched) {
+      delete ch.naturalSupply;
+      delete ch.companionStorage;
       // ★Q-F3：端点 = 箱锚 (x·16+16, y·16+16)（NearbyChests.cs:23 的 PositionedChest.
       //   position）——曾传 ch.x+8 造成终点落格左上象限 8px 偏移
       const ep = endpoints?.get(ch);
@@ -45293,7 +45746,7 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
   // ================= GameHooks 实现 =================
 
   /** 掉落系统补充上下文（灵魂/钥匙/风筝等条件）：玩家 zone + 季节 + 血月 + 风 */
-  dropContext(who?: LootPlayerCtx | null): DropExtras {
+  dropContext(who?: LootPlayerCtx | null, x?: number, y?: number): DropExtras {
     // ★issue#46 N17：群系条件必须读**掉落结算选中的最近玩家**的 zone，而非恒读房主
     //  scene。原版 `DropAttemptInfo.player` = NPCLoot 的 closestPlayer
     //  （Player.FindClosest；Conditions.cs:829-861 SoulOfLight/Night 直读
@@ -45303,7 +45756,9 @@ case 2756: { // 性别转换药水（Player.cs:43519-43544）:Male 翻转
     //  （scanScene 与本地玩家同源，非"字段改名"占位）。
     const net = this.net;
     const remote = who && net?.active && who.slot !== net.mySlot ? who : null;
-    const s = remote ? scanScene(this.world, remote.x, remote.y, 0) : this.scene;
+    const local = !net?.active && x !== undefined && y !== undefined ? this.localLootPlayerAt(x,y) : this.player;
+    const s = remote ? scanScene(this.world, remote.x, remote.y, 0)
+      : local !== this.player ? this.actorRegion(local) : this.scene;
     const c = this.world.clock;
     return {
       zoneHallow: s.zoneHallow, zoneCorrupt: s.zoneCorrupt, zoneCrimson: s.zoneCrimson,
@@ -53018,7 +53473,6 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
     // 自研像素画（F1 图片导入）：自由悬浮装饰、无支撑语义——solid=false 后
     // 会落进下方 framed+非实心家具校验（1×1"家具"要求有效支撑，像素下方还是
     // 像素不算 → 写入期逐行级联拆除只剩贴地一行，2026-08-25 用户实报）
-    if (t === TILE_BY_KEY['pixel_block']) return;
     // ★SW-BJ30 2026-09-08：矿车轨道（314）不入任何支撑链——原版 TileFrame 对 314
     //  唯一派发 = Minecart.FrameTrack(i,j,pound:false)（WorldGen.cs:86569-86572），
     //  按六邻轨道连接掩码重定前/后轨帧，【无失撑破坏支】（★SW-RB8b 2026-09-09 勘误：
@@ -53030,8 +53484,8 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
     //  曾落家具 hasSupport 近似（framed+非 solid 1×1）→ 挖轨道正下方支撑块（症状②）
     //  或轨道下方空格插火把（症状③）经 onTileChanged→checkFurnitureSupport(x,y-1)
     //  把轨道整格误拆（用户实报 SW-BJ30）；此处按原版语义只重定帧、永不拆。
-    if (def.vanilla?.sheet === TRACK_SHEET) {
-      frameTrack(st, x, y, false);
+    if (hasIndependentTileFrame(t)) {
+      if (def.vanilla?.sheet === TRACK_SHEET) frameTrack(st, x, y, false);
       return;
     }
     // ---- decor 支撑链（D-1,原版 TileFrameImportant :85703 → Check* 族派发）：
@@ -54235,13 +54689,13 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
    *     当像素外扩屏盒（单位怪癖），复刻；仅本地玩家（原版遍历 255,联机登记）。
    *  穷尽未得 = 返回 null = 原版静默不生成（:81451）。返回 (tx,ty) = 实心落点格，
    *  NewNPC Bottom=(tx*16+8, ty*16)（:81452-81454+:81594）。 */
-  private findOffscreenSpawnPoint(): { tx: number; ty: number } | null {
+  private findOffscreenSpawnPoint(target=this.player): { tx: number; ty: number } | null {
     const viewW = this.camera.viewW / (this.camera.zoom || 1);
     const viewH = this.camera.viewH / (this.camera.zoom || 1);
     return findSpawnOnPlayerGenericPoint(
       this.world.store,
-      Math.floor(this.player.x / TILE), Math.floor(this.player.y / TILE),
-      this.player.cx, this.player.cy,
+      Math.floor(target.x / TILE), Math.floor(target.y / TILE),
+      target.cx, target.cy,
       viewW, viewH,
     );
   }
@@ -54310,7 +54764,7 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
 
   /** 召唤入口（物品使用默认带 Roar——ItemCheck_UseBossSpawners 语义；
    *  自然/剧情路径传 { roar: false }：原版生成瞬间无声，见 announceBossSummon 注） */
-  summonBoss(key: string, opts: { roar?: boolean; onPlayer?: boolean } = {}): boolean {
+  summonBoss(key: string, opts: { roar?: boolean; onPlayer?: boolean; target?:Player } = {}): boolean {
     const family = Game.BOSS_FAMILY[key];
     if (family) {
       if (this.bossFamilyActive(family)) {
@@ -54334,7 +54788,7 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
       //  :66080 SpawnOnPlayer(134) 近玩家寻点无地下落位;g4 红蓝-F②勘正
       //  2026-09-18,与 tests/bj114c-destroyer-summon-natural-gate.test.ts 头注
       //  一致;onPlayerTy 传入时跳过）
-      const pt = this.findOffscreenSpawnPoint();
+      const pt = this.findOffscreenSpawnPoint(opts.target);
       if (!pt) return false;   // 500×50 穷尽未得落点 = 静默失败（:81451）——本仓契约=不消耗（登记,原版物品已耗）
       return this.summonBossAtTx(key, pt.tx, opts.roar ?? true, pt.ty);
     }
@@ -54921,9 +55375,9 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
    *  消费面 = respawnPlayer(ReviveFromDeath)/开局加入(SpawningIntoWorld)/
    *  回归药水 4870 与魔镜族·回忆药水(RecallFromItem :43324/:43459)——原版四路全部
    *  收敛于 Spawn(PlayerSpawnContext) 同一落位段。 */
-  private spawnPlacementCoords(p: Player): [number, number] {
+  private spawnPlacementCoords(p: Player,worldSpawn=false): [number, number] {
     const w = this.world;
-    const [sx, sy] = this.resolvePlayerSpawnPoint();
+    const [sx, sy] = worldSpawn?[w.spawnX0,w.spawnY0]:this.resolvePlayerSpawnPoint();
     if (sx !== w.spawnX0 || sy !== w.spawnY0) {
       return [sx * TILE + 8, (sy - 3) * TILE];                   // ② 床点臂直置（无扫位）
     }
@@ -55180,6 +55634,10 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
         for (const e of list) iLerp(e);
       }
       for (const gp of liveGorePieces()) iLerp(gp);
+    }
+    this.renderer.companionBodies.length=0;
+    if(!this.net?.active && this.members){
+      for(const {actor} of this.members)if(actor.active)this.renderer.companionBodies.push(actor.body);
     }
     this.renderer.render(
       cam, this.world, this.world.clock, this.chunks,
@@ -56407,7 +56865,8 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
   private stepRemoteProxy(p: Player) {
     const st = this.world.store;
     // 液体粗判（游泳减速/上浮需要；同 Player 采样：脚底上方 4px）
-    p.inWater = st.liquid[st.idx(Math.floor(p.cx / TILE), Math.floor((p.y + p.h - 4) / TILE))] > 100;
+    const wetCell=st.idx(Math.floor(p.cx/TILE),Math.floor((p.y+p.h-4)/TILE));
+    p.inWater = st.liquid[wetCell] > 100;
     const ix = p.inputX;
     if (ix !== 0) {
       // 水中不缩 vx（Run 参数无水因子，Player.cs:24096-24099 起）——减速全靠下方
@@ -56418,7 +56877,8 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
       p.vx *= p.onGround ? PLAYER_FRICTION : PLAYER_AIR_FRICTION;
       if (Math.abs(p.vx) < 0.05) p.vx = 0;
     }
-    const maxSpd = PLAYER_WALK_MAX;
+    const companionBuffs=this.net?.active?undefined:p.buffs;
+    const maxSpd = PLAYER_WALK_MAX * (companionBuffs?.has(BuffType.Agility)?companionBuffs.moveSpeedMult:1);
     p.vx = Math.max(-maxSpd, Math.min(maxSpd, p.vx));
     if (p.inWater) {
       // 水物理（:24150-24155）：gravity 0.2 / maxFall 5（与主线程 Player 同步对齐）
@@ -56440,7 +56900,9 @@ private static readonly BOULDER_SUPPORT_SHEETS = BOULDERS_SHEETS;
     // ★BJ609：代理同源 fallThrough 半边（Player.ts 主写位同式——:2391 vy>1 承接;
     //   gravDir=-1 原版强 fall2 :28298 不置）
     p.platFallThrough = !!p.inputDown && p.gravDir !== -1;
-    p.liqFactor = p.inWater ? 0.5 : 1;   // 湿态位移 ×0.5（WetCollision num109；代理粗判无蜜/微光分档）
+    // Player.cs:28381–28404. The flipper potion removes water drag.
+    const ignoresWater=companionBuffs?.has(BuffType.FlipperPotion) && st.liquidType[wetCell]!==LIQUID_TYPE.SHIMMER;
+    p.liqFactor = p.inWater && !ignoresWater ? 0.5 : 1;
     moveAndCollide(p, this.world, p.vx, p.vy);
     if (Math.abs(p.vx) > 0.3 && p.onGround) p.animTime += Math.abs(p.vx);
     else p.animTime = 0;
