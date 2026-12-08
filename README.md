@@ -1,137 +1,32 @@
-# Open Terraria
+# 同行 · Terraria AI 队友 Mod
 
-**[简体中文](README.md) | [English](README_EN.md)**
+[English](README_EN.md)
 
-> [!NOTE]
-> 当前代码仍在积极迭代更新，可能仍存在一些尚未解决的Bug与待优化的性能项，如果您发现游戏中与原版不一致的情况，欢迎在issue中提出问题
+在 Terraria 单人世界里，你可以给队友起名，然后在聊天里说「给我做三个火把」。队友会查看自己的背包，寻找缺少的材料，合成后走回来把火把交给你。你也可以让一名队友跟随，派另一名去探索；每个人的背包、任务和对话都随世界保存。
 
-一个完全开放的 **Terraria 1.4.5.8** ，历经70天，总消耗1238亿Tokens，其中GLM-5.3贡献477亿，GLM-5.3-Flash贡献761亿，使用Claude Code作为Vibe Coding工具。
+## 在 Terraria 里试玩
 
-未基于任何游戏引擎，完全基于Web平台原生实现，采用 Canvas 2D + WebGL2 混合渲染管线，部分模块采用Web Worker并行化处理或编译为WebAssembly以提升性能，当前最高帧率上限可支持120fps。
+1. 下载原生版 [TrailCompanion.tmod](integrations/tmodloader/dist/TrailCompanion.tmod?raw=1)。
+2. 启动 tModLoader，在模组管理中打开本地 Mods 文件夹，把文件放进去。启用 **Trail Companion · 同行**，重新加载。当前包使用 tModLoader v2026.10.3.1（Terraria 1.4.4.9）构建。
+3. 进入单人世界，打开聊天，依次输入下面两条指令。按 **K** 可以查看队友的背包和行动记录。
 
-支持移植mod、材质包、原版世界/角色存档导入导出。
-
-人类不写代码只发指令，我发送了7827条指令，会话数达到124个，使用1484个子代理
-
-Agent侧产生了112338条消息，工具调用数量达36815次
-
-150 万行 TypeScript（引擎 47 万手写 + 数据定义 2 万 + 测试 45 万 + 探针工具 46 万 + mod 参考实现 5.5 万），2600+ 测试用例，全部开发过程有逐日开发日志（[docs/devlog/DAILY_DEVLOG.md](docs/devlog/DAILY_DEVLOG.md)）存档。这个仓库本身，就是这场人机协作实验的完整记录。
-
-多人模式服务端仍在开发中，后续可能支持大型公共房间。
-
-## 在线地址
-
-[https://sandboxworld.online](https://sandboxworld.online)
-
-建议使用 Google Chrome 浏览器访问，以获得最佳游戏性能，如使用国内网络首次访问可能遇到网络延迟，请多加等待。
-
-如多次刷新无法访问，可尝试强制刷新以刷新Service Worker缓存状态。
-
-## 效果预览
-
-#### 世界生成（含9个彩蛋种子+37个秘密种子）
-
-同时支持导入原版*.wld格式存档和*.plr格式角色
-
-![shot-worldgen](docs/screenshots/shot-worldgen.png)
-
-![shot-worldgen-2](docs/screenshots/shot-worldgen-2.png)
-
-![shot-worldgen-3](docs/screenshots/shot-worldgen-3.png)
-
-#### 游玩演示
-
-![shot-gameplay-1](docs/screenshots/shot-gameplay-1.png)
-
-![shot-gameplay-2](docs/screenshots/shot-gameplay-2.png)
-
-![shot-gameplay-3](docs/screenshots/shot-gameplay-3.png)
-
-![shot-gameplay-4](docs/screenshots/shot-gameplay-4.png)
-
-![shot-gameplay-5](docs/screenshots/shot-gameplay-5.png)
-
-#### 移植mod演示
-
-![shot-mod-list](docs/screenshots/shot-mod-list.png)
-
-![shot-mod-view](docs/screenshots/shot-mod-view.png)
-
-#### 材质包导入演示
-
-![shot-respack-list](docs/screenshots/shot-respack-list.png)
-
-![shot-respack-view](docs/screenshots/shot-respack-view.png)
-
-## 快速开始
-
-```bash
-npm install
-npm run dev          # http://localhost:5199
-npm test             # vitest 全量(2600+ 用例)
-npm run build        # 产物 dist/
+```text
+/companion 添加 小林
+/companion 给我做三个火把
 ```
 
-## AI Agent 工程迭代
+跟随、采集和合成等基础指令可以离线执行。要让模型教队友新做法，可用 Node.js 20 或更高版本运行 `node packages/agent-engine/server.mjs`，并为该进程设置 `OPENAI_API_KEY`。[原生版指令与模型配置](integrations/tmodloader/README.md)
 
-**→ [AGENTS.md](AGENTS.md)**
+## 网页版
 
-本项目的全部开发均由 AI Agent 完成协作迭代。如果你想让 AI Agent（Claude Code / Codex / Cursor 等）
-参与本项目的开发，它可以通过 [AGENTS.md](AGENTS.md) 快速上手——其中包含：项目真值层级（反编译源码 → 数据表 → wiki）、
-测试三层结构与金标闸门纪律、诊断探针方法（F5 调试报告 / 性能 trace 拆解）、迭代方法论（先定谳再动刀 / 红蓝对抗），
-以及仓内 70 天逐日开发日志等全部判例档案的路由表。AI Agent 无需任何会话记忆，即可按本项目已验证的工作流进行工程迭代。
+网页版在本仓库的 Terraria Web 游戏中运行。打开「队友对话 → 添加队友」后，可以分别派工，在「决策依据」里看队友为什么改变计划，在「模型设置」里选用模型。网页版已在两个自然生成的世界中完成「给我一把熔火之怒」：队友从铜工具起步，最后把做好的弓交到了玩家背包。[交付记录](docs/evidence/companion-molten-fury-browser-2026-12-08.json)
 
-## 同行 AI 队友
+本地试玩入口是 `npm install` 后运行 `npm run companion`。当前源码的网页打包会卡在住房检查：宿主 SDK 缺少 `housingCheckAt` 和 `lastRoomCheckFail` 两个导出。
 
-网页游戏使用独立的队友模组。运行 `npm run build:companion` 生成 `mods/dist/ai_companion.swmod`，在游戏的模组管理中导入并启用。已有旧版队友的玩家导入新包即可沿用同一模组 ID 和世界记录。本机可运行 `npm run companion` 直接试玩。
+## 队友怎样学会新做法
 
-进入单人世界后，在「队友对话 → 添加队友」里输入名字。用「对话对象」选择收信人，聊天、快捷指令和任务反馈各自保存在该队友的记录中。「状态观察」选择背包、属性、装备目标、地形和镜头的对象。「决策依据」「待执行任务」「数据传输」三个窗口也各有选择器，可以分别固定给不同队友，或选「随对话」跟着收信人切换。
+合成时，队友按游戏配方倒推材料，并检查身边有没有所需工位。遇到陌生指令时，模型可以把游戏已有的动作组合成步骤，由队友在现场执行和验证。例如在一次网页版测试中，队友用背包里的 5 个木材搭起五格高的墙，逐格检查碰撞。读档换地点后，同一名队友再次接到建墙指令，直接复用了做法，全程没有调用模型。[建墙与读档复现实录](docs/evidence/companion-teaching-2026-12-08.md)
 
-网页版的「模型设置」随队友 Mod 加载。模型配置由本机游戏服务管理，所有队友共用当前模型选择。真实 API Key 保存在本机用户目录中。
+开发者可以复用独立的学习引擎。新游戏负责提供现场状态、可执行动作和执行结果，引擎根据回执保存经验并选择下一步。[引擎接口与接入示例](packages/agent-engine/README.md)
 
-遇到本地无法处理的指令，队友会向配置的模型发送目标、现场观察和这款游戏开放的操作，请模型组合步骤。操作由游戏执行，结果保存在该队友的世界记录里。比如模型可以为「在我身边建墙，阻挡怪物」设计图样，队友逐格搭建并检查实际方块。验证过的做法可以在读档后再次使用。在「数据传输」可以查看模型收到的信息，在「决策依据」可以查看执行和验收结果。
-
-通用引擎提供 [独立分发包](packages/dist/sandboxworld-agent-engine-0.2.0.tgz)，解压后运行 `node examples/parcel-room.mjs` 即可复现跨局学习。其他游戏的接入方式见 [接口说明](packages/agent-engine/README.md)。正式版 Terraria 使用独立的 [tModLoader 工程](integrations/tmodloader)，通过 tModLoader 创意工坊分发。
-
-## Mod 开发
-
-**→ 完整指南:[docs/mod-dev-guide.md](docs/mod-dev-guide.md)**
-
-由于跨语言与平台的原因，无法支持tmod载入，建议通过AI精准转译到swmod（目前我们正在尝试全量转译灾厄mod）
-
-10 分钟从零做出第一个 mod(脚手架/L1 声明式内容 16 域/L2 脚本 API 总表/
-浏览器独有六接口/实战示例/发布):
-
-```bash
-node scripts/mod-cli.mjs init mods/my_mod --ts   # TypeScript 入口(缺省=JavaScript)
-node scripts/mod-cli.mjs validate mods/my_mod    # 校验
-node scripts/mod-cli.mjs build mods/my_mod       # → mods/dist/my_mod.swmod
-```
-
-- 接口类型签名(IDE):[templates/mod-api.d.ts](templates/mod-api.d.ts)
-- Boss mod 工作流:[docs/howto-boss-mod.md](docs/howto-boss-mod.md)
-- 城镇 NPC mod 工作流:[docs/howto-town-npc-mod.md](docs/howto-town-npc-mod.md)
-- 平台设计定谳:[docs/mod-loader-design.md](docs/mod-loader-design.md)
-
-## 文档
-
-| 域 | 文档 |
-|---|---|
-| Mod 开发(入口) | [docs/mod-dev-guide.md](docs/mod-dev-guide.md) |
-| 迭代方法论 | [docs/methodology/campaign-playbook.md](docs/methodology/campaign-playbook.md) |
-| 架构定谳史 | [docs/](docs/)(按域归档;战役实录见各 recon/wave 文档) |
-
-## 许可证
-
-**工程代码以 [MIT](LICENSE) 授权**;仓库内的游戏资产(贴图/音效/BGM)与
-反编译数据表属 © Re-Logic,不在 MIT 范围内,仅供个人学习与研究——
-边界详见 [ASSETS.md](ASSETS.md)。
-
-## 技术栈
-
-TypeScript · Canvas 2D · WebGL2 · Vite · vitest · Web Assembly · Web Worker
-
-## 致谢
-
-- 感谢 [c.c.c.](https://linux.do/u/12311/summary) 对项目提供持续测试和验证
-- 感谢 [Linux.do](https://linux.do) 社区对项目的推广与反馈
+工程代码采用 MIT 许可。Terraria 游戏素材与数据的权利说明见仓库声明。[代码许可](LICENSE) · [资产说明](ASSETS.md)
